@@ -115,7 +115,7 @@ const DEMO_EXTRA = `
 })();
 `;
 // The fixtures pin the app tests to v0.10.2 (and an update to v0.10.3); visitors see the current release.
-const SITE_VERSION = 'v0.11.0', SITE_NEXT = 'v0.11.1';
+const SITE_VERSION = 'v0.11.1', SITE_NEXT = 'v0.11.2';
 const fixturesJSON = JSON.stringify(fixtures).replaceAll('"v0.10.2"', JSON.stringify(SITE_VERSION)).replaceAll('"v0.10.3"', JSON.stringify(SITE_NEXT));
 const minBridge = (await esbuild.transform('window.__FIXTURES = ' + fixturesJSON + ';\n' + bridge + DEMO_EXTRA, { loader: 'js', minify: true, target: 'es2022' })).code;
 // The fixtures' placeholder webhook is never written out whole (see

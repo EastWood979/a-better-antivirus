@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.11.1
 
 **Java and Python stealers started by an unknown program are frozen (Windows)**
 
