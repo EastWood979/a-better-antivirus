@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+**Release builds are harder to tamper with**
+
+- The Linux release job, which signs `SHA256SUMS-linux.txt` with the release key, now runs in the protected
+  `release` environment, like the Windows and macOS jobs. The release workflow's token gets no permissions by
+  default, each job asks for what it needs, and checkouts don't keep it.
+- Every GitHub Action is pinned to a commit, not a tag that can be moved.
+- Every published file comes with a build provenance attestation: `gh attestation verify <file> --repo
+  vulnix0x4/a-better-antivirus` shows the workflow and commit that built it.
+- A new Security workflow runs govulncheck (Windows, Linux, macOS), CodeQL (Go and the app's JavaScript) and
+  OpenSSF Scorecard. What the maintainer sets up on GitHub for all this to hold: docs/release-security.md.
+
 ## v0.11.1
 
 **Java and Python stealers started by an unknown program are frozen (Windows)**

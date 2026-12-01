@@ -49,5 +49,11 @@ is a vulnerability:
   checks ([docs/beta.md](docs/beta.md)).
 - Updates are downloaded into `C:\Program Files\File Access Monitor\updates`, which only administrators and
   SYSTEM can write to.
+- Every job that can sign with the release key (Windows, Linux, macOS) runs in the protected `release`
+  environment; the workflow's token gets no permissions by default, and third-party actions are pinned by commit.
+- Every file in each signed checksum list has a build provenance attestation
+  (`gh attestation verify <file> --repo vulnix0x4/a-better-antivirus`).
+
+What the maintainer has to set up on GitHub for this to hold: [docs/release-security.md](docs/release-security.md).
 
 Supported versions: the latest release.

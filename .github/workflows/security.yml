@@ -1,0 +1,107 @@
+name: Security
+
+# Static checks that look for security problems rather than test behaviour:
+#   - govulncheck: known vulnerabilities in the Go code ABA actually calls
+#     (main module, the desktop app, and the vendored WFP copy);
+#   - CodeQL: Go and the desktop app's JavaScript;
+#   - OpenSSF Scorecard: the repository's own supply-chain hygiene.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1" # weekly, for vulnerabilities published since
+
+permissions: {}
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [windows, linux, darwin]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+      # Pinned like the actions: a vulnerability scanner is code that runs here.
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+      - name: govulncheck (aba)
+        env:
+          GOOS: ${{ matrix.goos }}
+        run: govulncheck ./...
+      - name: govulncheck (aba-app)
+        if: matrix.goos == 'windows'
+        working-directory: cmd/aba-app
+        env:
+          GOOS: windows
+        run: govulncheck ./...
+      - name: govulncheck (third_party/wf)
+        if: matrix.goos == 'windows'
+        working-directory: third_party/wf
+        env:
+          GOOS: windows
+        run: govulncheck ./...
+
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [go, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        if: matrix.language == 'go'
+        with:
+          go-version-file: go.mod
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+          # Vendored libraries aren't ABA's code to fix.
+          config: |
+            paths-ignore:
+              - cmd/aba-app/frontend/vendor
+              - third_party
+      - if: matrix.language == 'go'
+        env:
+          GOOS: windows
+        run: go build ./...
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+
+  scorecard:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: scorecard.sarif
+          category: scorecard
