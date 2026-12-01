@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is an infostealer? What it takes and how to stop it | ABA</title>
+<meta name="description" content="Infostealers copy saved passwords, browser cookies, Discord tokens and crypto wallets and send them off in seconds. What they take, how they get in, and how to stop them.">
+<meta name="robots" content="max-image-preview:large, max-snippet:-1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+<link rel="canonical" href="https://abetterantivirus.com/what-is-an-infostealer/">
+<!-- English only: no other language has this page yet. -->
+<link rel="alternate" hreflang="en" href="https://abetterantivirus.com/what-is-an-infostealer/">
+<link rel="alternate" hreflang="x-default" href="https://abetterantivirus.com/what-is-an-infostealer/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="A Better Antivirus">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="What is an infostealer?">
+<meta property="og:description" content="Infostealers copy saved passwords, browser cookies, Discord tokens and crypto wallets and send them off in seconds. What they take, how they get in, and how to stop them.">
+<meta property="og:url" content="https://abetterantivirus.com/what-is-an-infostealer/">
+<meta property="og:image" content="https://abetterantivirus.com/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="The ABA app: a program frozen in a block of ice after it opened a fake Discord login.">
+<meta property="article:published_time" content="2026-11-30">
+<meta property="article:modified_time" content="2026-11-30">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Structured data (schema.org): keep headline = the h1, dateModified = the "Updated" date. -->
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://abetterantivirus.com/what-is-an-infostealer/#article","headline":"What is an infostealer?","description":"Infostealers copy saved passwords, browser cookies, Discord tokens and crypto wallets and send them off in seconds. What they take, how they get in, and how to stop them.","url":"https://abetterantivirus.com/what-is-an-infostealer/","mainEntityOfPage":"https://abetterantivirus.com/what-is-an-infostealer/","inLanguage":"en","datePublished":"2026-11-30","dateModified":"2026-11-30","image":"https://abetterantivirus.com/og.jpg","author":{"@id":"https://abetterantivirus.com/#project"},"publisher":{"@id":"https://abetterantivirus.com/#project"},"isPartOf":{"@id":"https://abetterantivirus.com/#website"},"about":{"@id":"https://abetterantivirus.com/#app"}},{"@type":"Organization","@id":"https://abetterantivirus.com/#project","name":"A Better Antivirus","url":"https://abetterantivirus.com/","logo":{"@type":"ImageObject","url":"https://abetterantivirus.com/apple-touch-icon.png","width":180,"height":180},"sameAs":["https://github.com/vulnix0x4/a-better-antivirus"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Better Antivirus","item":"https://abetterantivirus.com/"},{"@type":"ListItem","position":2,"name":"What is an infostealer?","item":"https://abetterantivirus.com/what-is-an-infostealer/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../" aria-label="A Better Antivirus, front page">
+      <img src="../logo.svg" alt="" width="28" height="28">
+      <span>A Better Antivirus</span>
+    </a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="../#how">How it works</a>
+      <a href="../#demo">Demo</a>
+      <a href="../#faq">FAQ</a>
+      <a href="https://github.com/vulnix0x4/a-better-antivirus">GitHub</a>
+    </nav>
+    <a class="btn btn-sm" href="../#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="article">
+<article class="wrap">
+  <nav aria-label="Breadcrumb">
+    <ol class="crumbs">
+      <li><a href="../">A Better Antivirus</a></li>
+      <li><a href="../#guides">Guides</a></li>
+      <li aria-current="page">What is an infostealer?</li>
+    </ol>
+  </nav>
+  <h1>What is an infostealer?</h1>
+  <p class="lede">An infostealer is malware that copies the secrets kept on a computer (saved browser passwords and cookies, crypto wallets, Discord and Telegram logins, password files) and sends them to whoever runs it. Most finish in seconds, and many don't stay on the PC afterwards.</p>
+  <p class="updated">Updated <time datetime="2026-11-30">30 November 2026</time></p>
+
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#what-it-takes">What does an infostealer take?</a></li>
+      <li><a href="#cookies">Why a stolen cookie gets past your password and 2FA</a></li>
+      <li><a href="#how-they-get-in">How do infostealers get onto a PC?</a></li>
+      <li><a href="#how-it-works">What does an infostealer do once it runs?</a></li>
+      <li><a href="#families">Which infostealers are common?</a></li>
+      <li><a href="#protect">How do I protect myself from infostealers?</a></li>
+      <li><a href="#aba">Where ABA fits</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="what-it-takes">What does an infostealer take?</h2>
+  <p>Anything kept in a file it can read that lets someone be you online, or take your money. Microsoft describes Lumma, one of the most common, as stealing “passwords, credit cards, bank accounts, and cryptocurrency wallets”<a href="#src-1" aria-label="Source 1"><sup>1</sup></a>. In practice:</p>
+  <ul>
+    <li><strong>Browser data:</strong> saved passwords, cookies, autofill and saved cards from Chrome, Edge, Firefox, Brave, Opera and others. Every profile, not just the one you use<a href="#src-3" aria-label="Source 3"><sup>3</sup></a>.</li>
+    <li><strong>Discord tokens:</strong> the Discord app keeps your login as a token in its own folder. Whoever has the token is logged in as you, without your password or your 2FA code.</li>
+    <li><strong>Telegram sessions:</strong> Telegram Desktop's session folder, which can be enough to open your account on another computer.</li>
+    <li><strong>Crypto wallets:</strong> browser-extension wallets such as MetaMask and desktop wallets such as Exodus, Electrum and Atomic. The wallet files are locked with your wallet password, which is why a recovery phrase or password kept in a text file is the worst case.</li>
+    <li><strong>Files:</strong> documents and text files with names like “passwords” or “seed”, 2FA backup codes, password manager databases such as KeePass.</li>
+    <li><strong>Keys for work and servers:</strong> SSH keys, saved git passwords, AWS and other cloud credentials, FileZilla's saved servers.</li>
+    <li><strong>About the PC:</strong> often a screenshot, the installed programs, and your public IP address and country.</li>
+  </ul>
+
+  <h2 id="cookies">Why a stolen cookie gets past your password and 2FA</h2>
+  <p>When you sign in to a site, it gives your browser a session cookie: proof that you already typed your password and your 2FA code. Someone who loads that cookie into their own browser is signed in as you, without either. MITRE ATT&amp;CK, the standard catalogue of attacker techniques, notes that stolen session cookies can be used to get around some multi-factor authentication<a href="#src-2" aria-label="Source 2"><sup>2</sup></a>.</p>
+  <p>That's why, after a stealer, changing your passwords isn't enough on its own. Also sign out of all other sessions on each account, so the stolen cookies stop working. <a href="../check-for-infostealers/">What to do, in order</a>.</p>
+
+  <h2 id="how-they-get-in">How do infostealers get onto a PC?</h2>
+  <p>Almost always, you run them yourself, thinking they're something else. Common disguises:</p>
+  <ul>
+    <li>Cracked software, key generators, game cheats and mods.</li>
+    <li>“Free Nitro”, game betas and “try my game” files sent in Discord chats, often from a friend's account that was stolen the same way.</li>
+    <li>Fake download pages for real programs, sometimes placed in search ads.</li>
+    <li>Pages that ask you to “verify you're human” or “fix an error” by pasting a command into the Run box, Terminal or PowerShell. Microsoft calls this ClickFix, and names infostealers such as Lumma as the payload it sees most<a href="#src-4" aria-label="Source 4"><sup>4</sup></a>.</li>
+  </ul>
+  <p>Antivirus stops many of these. But stealers are rebuilt often to get past antivirus signatures, so a new build can go undetected for a while.</p>
+
+  <h2 id="how-it-works">What does an infostealer do once it runs?</h2>
+  <ol>
+    <li><strong>It starts as you,</strong> often from Downloads or Temp, with no administrator prompt. Everything it wants is in your own user folder, so it doesn't need admin rights.</li>
+    <li><strong>It goes through known places:</strong> each browser's profile folders, wallet folders, Discord's and Telegram's data, your Desktop and Documents.</li>
+    <li><strong>It packs what it found,</strong> usually into a zip, and uploads it to whoever runs it: a server, a Telegram bot or a Discord webhook.</li>
+    <li><strong>It exits,</strong> and many delete themselves. The whole run usually takes seconds.</li>
+  </ol>
+  <p>Most collect first and upload at the end. Between the first file it reads and the upload, there's a short gap. That gap is where ABA works.</p>
+
+  <h2 id="families">Which infostealers are common?</h2>
+  <p>Names come and go as stealers are sold, rebuilt and taken down. Some you'll see in news and reports:</p>
+  <ul>
+    <li><strong>Lumma</strong> (Lumma Stealer, LummaC2), in use since at least 2022<a href="#src-5" aria-label="Source 5"><sup>5</sup></a>. Microsoft identified over 394,000 Windows computers infected with it between March 16 and May 16, 2025, and led a legal and technical action against it in May 2025<a href="#src-1" aria-label="Source 1"><sup>1</sup></a>.</li>
+    <li><strong>RedLine</strong>, first identified in 2020<a href="#src-6" aria-label="Source 6"><sup>6</sup></a>.</li>
+    <li><strong>Vidar</strong>, a Windows infostealer first advertised in November 2018<a href="#src-7" aria-label="Source 7"><sup>7</sup></a>.</li>
+  </ul>
+  <p>There are many more, and new ones appear all the time. Most target Windows, but macOS and Linux have their own.</p>
+
+  <h2 id="protect">How do I protect myself from infostealers?</h2>
+  <p>No one thing stops all of them. What helps most:</p>
+  <ol>
+    <li><strong>Don't run cracks, cheats or “free” tools</strong> from chats and unknown sites. This is how most people get one.</li>
+    <li><strong>Never paste a command</strong> that a website or a stranger gives you into Run, Terminal or PowerShell.</li>
+    <li><strong>Keep Windows Defender (or your antivirus) on</strong> and up to date. It stops many known stealers before they run.</li>
+    <li><strong>Don't keep recovery phrases or passwords in text files,</strong> notes or screenshots. For larger amounts of crypto, use a hardware wallet: its recovery phrase never touches the PC.</li>
+    <li><strong>Use 2FA anyway.</strong> It doesn't stop a stolen cookie, but it still stops someone who only has your password.</li>
+    <li><strong>Add something that notices a stealer while it runs.</strong> That's what ABA is for.</li>
+  </ol>
+
+  <h2 id="aba">Where ABA fits</h2>
+  <p>ABA plants fake versions of what infostealers take (password files, browser profiles, crypto wallets, Discord tokens, Telegram sessions) in the places they search. Your own apps have no reason to open them. When a program does, ABA freezes it, usually within 0.1&nbsp;s, cuts its internet and shows you what it touched. It catches a stealer by what it does, so a brand-new build that no antivirus knows yet is caught the same way, as long as it opens a bait.</p>
+  <p>What it can't do: catch a stealer that never opens a bait, or undo what was taken before ABA was installed. A very fast stealer may send something before it's frozen. <a href="https://github.com/vulnix0x4/a-better-antivirus#honest-limitations">All the limits, in plain words</a>. And it doesn't replace your antivirus: <a href="../aba-vs-antivirus/">ABA vs antivirus</a>.</p>
+
+  <aside class="cta-box" aria-labelledby="cta-title">
+    <h2 id="cta-title">Catch the next one</h2>
+    <p>ABA plants fake passwords, wallets and app logins where infostealers look, and freezes any program that opens one, usually within 0.1&nbsp;s. Free and open source, for Windows, macOS and Linux. Keep your antivirus on: ABA works next to it.</p>
+    <div class="cta">
+      <a class="btn btn-lg" href="https://github.com/vulnix0x4/a-better-antivirus/releases/latest/download/ABA-Setup.exe">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Download for Windows
+      </a>
+      <a class="btn btn-lg btn-ghost" href="../#demo">See the demo</a>
+    </div>
+  </aside>
+
+  <section class="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">Sources</h2>
+    <ol>
+      <li><span id="src-1"></span>Microsoft, <a href="https://blogs.microsoft.com/on-the-issues/2025/05/21/microsoft-leads-global-action-against-favored-cybercrime-tool/">“Disrupting Lumma Stealer: Microsoft leads global action against favored cybercrime tool”</a>, 21 May 2025.</li>
+      <li><span id="src-2"></span>MITRE ATT&amp;CK, <a href="https://attack.mitre.org/techniques/T1539/">Steal Web Session Cookie (T1539)</a>.</li>
+      <li><span id="src-3"></span>MITRE ATT&amp;CK, <a href="https://attack.mitre.org/techniques/T1555/003/">Credentials from Web Browsers (T1555.003)</a>.</li>
+      <li><span id="src-4"></span>Microsoft Threat Intelligence, <a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/">“Think before you Click(Fix): Analyzing the ClickFix social engineering technique”</a>, 21 August 2025.</li>
+      <li><span id="src-5"></span>MITRE ATT&amp;CK, <a href="https://attack.mitre.org/software/S1213/">Lumma Stealer (S1213)</a>.</li>
+      <li><span id="src-6"></span>MITRE ATT&amp;CK, <a href="https://attack.mitre.org/software/S1240/">RedLine Stealer (S1240)</a>.</li>
+      <li><span id="src-7"></span>MITRE ATT&amp;CK, <a href="https://attack.mitre.org/software/S9050/">Vidar (S9050)</a>.</li>
+    </ol>
+  </section>
+
+  <section class="more" aria-labelledby="more-title">
+    <h2 id="more-title">More guides</h2>
+    <ul class="guide-list">
+      <li><a class="guide" href="../check-for-infostealers/"><span class="guide-t">How to check your PC for an infostealer</span><span class="guide-d">The signs, the scans to run, and what to change first, from another device.</span></a></li>
+      <li><a class="guide" href="../canary-files/"><span class="guide-t">Canary files against infostealers</span><span class="guide-d">Why fake files that nothing should open catch stealers, and how to set one up yourself.</span></a></li>
+      <li><a class="guide" href="../aba-vs-antivirus/"><span class="guide-t">ABA vs antivirus</span><span class="guide-d">What Windows Defender does, what ABA does, and why you want both.</span></a></li>
+    </ul>
+  </section>
+</article>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="../" aria-label="A Better Antivirus, front page"><img src="../logo.svg" alt="" width="24" height="24" loading="lazy"><span>A Better Antivirus</span></a>
+      <p>Free, open-source protection against infostealers. Use it alongside Windows Defender.</p>
+    </div>
+    <nav aria-label="Project links">
+      <ul class="foot-links">
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus">GitHub</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/releases">Releases</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/SECURITY.md">Security policy</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/LICENSE">License (MIT)</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/issues">Report a bug</a></li>
+      </ul>
+    </nav>
+    <p class="foot-fine">Windows and Microsoft Defender are trademarks of Microsoft. ABA is an independent project, not affiliated with Microsoft or with any company named on this page. Fonts: Bricolage Grotesque and Geist (<a href="../fonts/LICENSE-geist.txt">SIL Open Font License</a>).</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canary files and decoy credentials against infostealers | ABA</title>
+<meta name="description" content="A canary file is a fake file that nothing legitimate opens, so whatever opens it is suspect. Why decoy passwords, wallets and tokens catch infostealers, and how to set one up.">
+<meta name="robots" content="max-image-preview:large, max-snippet:-1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+<link rel="canonical" href="https://abetterantivirus.com/canary-files/">
+<!-- English only: no other language has this page yet. -->
+<link rel="alternate" hreflang="en" href="https://abetterantivirus.com/canary-files/">
+<link rel="alternate" hreflang="x-default" href="https://abetterantivirus.com/canary-files/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="A Better Antivirus">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Canary files against infostealers">
+<meta property="og:description" content="A canary file is a fake file that nothing legitimate opens, so whatever opens it is suspect. Why decoy passwords, wallets and tokens catch infostealers, and how to set one up.">
+<meta property="og:url" content="https://abetterantivirus.com/canary-files/">
+<meta property="og:image" content="https://abetterantivirus.com/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="The ABA app: a program frozen in a block of ice after it opened a fake Discord login.">
+<meta property="article:published_time" content="2026-11-30">
+<meta property="article:modified_time" content="2026-11-30">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Structured data (schema.org): keep headline = the h1, dateModified = the "Updated" date. -->
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://abetterantivirus.com/canary-files/#article","headline":"Canary files against infostealers","description":"A canary file is a fake file that nothing legitimate opens, so whatever opens it is suspect. Why decoy passwords, wallets and tokens catch infostealers, and how to set one up.","url":"https://abetterantivirus.com/canary-files/","mainEntityOfPage":"https://abetterantivirus.com/canary-files/","inLanguage":"en","datePublished":"2026-11-30","dateModified":"2026-11-30","image":"https://abetterantivirus.com/og.jpg","author":{"@id":"https://abetterantivirus.com/#project"},"publisher":{"@id":"https://abetterantivirus.com/#project"},"isPartOf":{"@id":"https://abetterantivirus.com/#website"},"about":{"@id":"https://abetterantivirus.com/#app"}},{"@type":"Organization","@id":"https://abetterantivirus.com/#project","name":"A Better Antivirus","url":"https://abetterantivirus.com/","logo":{"@type":"ImageObject","url":"https://abetterantivirus.com/apple-touch-icon.png","width":180,"height":180},"sameAs":["https://github.com/vulnix0x4/a-better-antivirus"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Better Antivirus","item":"https://abetterantivirus.com/"},{"@type":"ListItem","position":2,"name":"Canary files","item":"https://abetterantivirus.com/canary-files/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../" aria-label="A Better Antivirus, front page">
+      <img src="../logo.svg" alt="" width="28" height="28">
+      <span>A Better Antivirus</span>
+    </a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="../#how">How it works</a>
+      <a href="../#demo">Demo</a>
+      <a href="../#faq">FAQ</a>
+      <a href="https://github.com/vulnix0x4/a-better-antivirus">GitHub</a>
+    </nav>
+    <a class="btn btn-sm" href="../#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="article">
+<article class="wrap">
+  <nav aria-label="Breadcrumb">
+    <ol class="crumbs">
+      <li><a href="../">A Better Antivirus</a></li>
+      <li><a href="../#guides">Guides</a></li>
+      <li aria-current="page">Canary files</li>
+    </ol>
+  </nav>
+  <h1>Canary files against infostealers</h1>
+  <p class="lede">A canary file (also called a decoy file, honeyfile or honeytoken) looks valuable, but nothing legitimate has a reason to open it. If a program opens it, that is the signal. Infostealers are a good match: they go through the same known places on every PC, and they open everything they find there.</p>
+  <p class="updated">Updated <time datetime="2026-11-30">30 November 2026</time></p>
+
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#why">Why canary files work against infostealers</a></li>
+      <li><a href="#good">What makes a good canary file</a></li>
+      <li><a href="#tokens">Canary tokens and local canary files</a></li>
+      <li><a href="#diy">Set one up yourself on Windows</a></li>
+      <li><a href="#aba">How ABA does it</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="why">Why canary files work against infostealers</h2>
+  <ul>
+    <li><strong>Stealers read known places.</strong> Their job is to collect from fixed locations: each browser's profile folders, wallet folders, Discord's storage, the Desktop<a href="#src-1" aria-label="Source 1"><sup>1</sup></a>.</li>
+    <li><strong>They take everything there.</strong> A stealer can't tell a real wallet from a fake one without opening it, so it opens them all.</li>
+    <li><strong>Your own software doesn't.</strong> A fake Exodus wallet on a PC without Exodus, or a browser profile the browser doesn't know about, is never opened by anything you use. So false alarms are rare.</li>
+    <li><strong>It doesn't matter what the malware looks like.</strong> It's caught by what it does, so a brand-new build that no antivirus recognises yet trips it the same way.</li>
+  </ul>
+
+  <h2 id="good">What makes a good canary file</h2>
+  <ul>
+    <li><strong>It's where stealers look.</strong> A fake <code>passwords.txt</code> on the Desktop, a fake wallet in that wallet's own folder, a fake browser profile next to the real ones. A decoy in a random folder is never touched.</li>
+    <li><strong>It holds up to a look.</strong> A fake browser profile should be a real database with logins in it. A stealer that checks the format shouldn't be able to tell.</li>
+    <li><strong>Its name isn't fixed.</strong> If every install used the same file names, a stealer could be written to skip them.</li>
+    <li><strong>You learn who opened it.</strong> “The file was opened” isn't enough. You need the program, where it ran from and what started it.</li>
+    <li><strong>The answer is fast.</strong> A stealer uploads within seconds. An alert you read tomorrow tells you what was lost; a response within a second can stop it before it sends.</li>
+    <li><strong>You don't open it yourself.</strong> That counts as a read too.</li>
+  </ul>
+
+  <h2 id="tokens">Canary tokens and local canary files</h2>
+  <p>Canary tokens, such as the free ones from canarytokens.org, are fake credentials, links and documents that alert you when someone uses them<a href="#src-2" aria-label="Source 2"><sup>2</sup></a>. A local canary file alerts on the PC itself, the moment a program opens it. They catch different moments:</p>
+  <div class="table" tabindex="0" role="region" aria-label="Canary tokens compared with local canary files">
+    <table>
+      <thead><tr><th scope="col"></th><th scope="col">Canary tokens</th><th scope="col">Local canary files (ABA)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">When you find out</th><td data-label="Canary tokens">When someone uses the stolen token, which can be days later</td><td data-label="Local canary files (ABA)">When a program opens a bait, about 0.1&nbsp;s after the open</td></tr>
+        <tr><th scope="row">What happens to the stealer</th><td data-label="Canary tokens">Nothing on your PC</td><td data-label="Local canary files (ABA)">Frozen, cut off from the internet, killed if you choose</td></tr>
+        <tr><th scope="row">What you learn</th><td data-label="Canary tokens">That a token was used, and from where</td><td data-label="Local canary files (ABA)">Which program, what started it, what it read and sent</td></tr>
+        <tr><th scope="row">Works if the PC is offline or wiped later</th><td data-label="Canary tokens">Yes</td><td data-label="Local canary files (ABA)">Only while ABA runs on the PC</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>They work well together. ABA can use both: with canary tokens turned on in setup, its fake AWS keys and a link in its fake password list are real canarytokens.org tokens.</p>
+
+  <h2 id="diy">Set one up yourself on Windows</h2>
+  <p>Windows' own file auditing can make a basic canary file. It records which program opened the file in the Security event log. It doesn't stop anything. You need an administrator account.</p>
+  <ol>
+    <li><strong>Make a believable file,</strong> for example <code>passwords.txt</code> on your Desktop, with a few made-up logins in it.</li>
+    <li><strong>Turn on file system auditing.</strong> In a terminal opened as administrator (on Windows in another language, the subcategory has that language's name):
+      <div class="cmd"><pre tabindex="0" aria-label="Command"><code>auditpol /set /subcategory:"File System" /success:enable</code></pre></div>
+    </li>
+    <li><strong>Add an audit entry to the file:</strong> right-click it › <strong>Properties › Security › Advanced</strong>, open the <strong>Auditing</strong> tab (<strong>Continue</strong> if asked), then <strong>Add</strong>. Select <strong>Everyone</strong> as the principal, type <strong>Success</strong>, and tick the read permissions<a href="#src-3" aria-label="Source 3"><sup>3</sup></a>.</li>
+    <li><strong>Read the log:</strong> each time a program opens the file, Windows writes <strong>event 4663</strong> (“An attempt was made to access an object”) to <strong>Event Viewer › Windows Logs › Security</strong>, with the program's full path as the process name<a href="#src-4" aria-label="Source 4"><sup>4</sup></a>.</li>
+  </ol>
+  <p>What this doesn't do: nothing happens on its own, so by the time you read the log, the stealer is long done. Explorer, search and your antivirus may show up too, and you have to tell them apart yourself. On Linux, <code>fanotify</code> can report opens and even hold them; on macOS, Apple's <code>eslogger</code> reports them.</p>
+
+  <h2 id="aba">How ABA does it</h2>
+  <p>ABA is a set of canary files with the rest built around them:</p>
+  <ul>
+    <li><strong>Baits where stealers look:</strong> password lists, a wallet recovery phrase and 2FA backup codes; fake data for apps you don't use (browser profiles that are real databases, MetaMask, Exodus, Electrum and Atomic wallets, Telegram sessions, Discord tokens, FileZilla, AWS keys, SSH keys); and a fake profile inside the browsers you do use. Names differ on every install, and ABA never fakes data for an app you have.</li>
+    <li><strong>It hears about an open right away.</strong> On Windows, a lock on each bait tells ABA the moment it's opened, with Windows' file auditing (the event above) as a backup. On Linux, the kernel holds the program inside its open until ABA has judged it. On macOS, <code>eslogger</code> reports it within a few milliseconds.</li>
+    <li><strong>It judges the program:</strong> its signature, the folder it runs from, what started it, and whether it's going through several apps' data at once.</li>
+    <li><strong>It acts:</strong> freezes the program and what started it, usually within 0.1&nbsp;s, cuts its internet and shows you what it touched, and whether anything left the PC.</li>
+  </ul>
+  <p>It works next to your antivirus, not instead of it. It only catches a stealer that opens a bait: <a href="https://github.com/vulnix0x4/a-better-antivirus#honest-limitations">the limits, in plain words</a>.</p>
+
+  <aside class="cta-box" aria-labelledby="cta-title">
+    <h2 id="cta-title">Catch the next one</h2>
+    <p>ABA plants fake passwords, wallets and app logins where infostealers look, and freezes any program that opens one, usually within 0.1&nbsp;s. Free and open source, for Windows, macOS and Linux. Keep your antivirus on: ABA works next to it.</p>
+    <div class="cta">
+      <a class="btn btn-lg" href="https://github.com/vulnix0x4/a-better-antivirus/releases/latest/download/ABA-Setup.exe">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Download for Windows
+      </a>
+      <a class="btn btn-lg btn-ghost" href="../#demo">See the demo</a>
+    </div>
+  </aside>
+
+  <section class="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">Sources</h2>
+    <ol>
+      <li><span id="src-1"></span>MITRE ATT&amp;CK, <a href="https://attack.mitre.org/techniques/T1555/003/">Credentials from Web Browsers (T1555.003)</a>.</li>
+      <li><span id="src-2"></span>Thinkst, <a href="https://docs.canarytokens.org/guide/">Canarytokens documentation</a>.</li>
+      <li><span id="src-3"></span>Microsoft Learn, <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/apply-a-basic-audit-policy-on-a-file-or-folder">Apply a basic audit policy on a file or folder</a>.</li>
+      <li><span id="src-4"></span>Microsoft Learn, <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4663">4663(S): An attempt was made to access an object</a>.</li>
+    </ol>
+  </section>
+
+  <section class="more" aria-labelledby="more-title">
+    <h2 id="more-title">More guides</h2>
+    <ul class="guide-list">
+      <li><a class="guide" href="../what-is-an-infostealer/"><span class="guide-t">What is an infostealer?</span><span class="guide-d">What they take, how they get in, and why a stolen cookie gets past your password and 2FA.</span></a></li>
+      <li><a class="guide" href="../check-for-infostealers/"><span class="guide-t">How to check your PC for an infostealer</span><span class="guide-d">The signs, the scans to run, and what to change first, from another device.</span></a></li>
+      <li><a class="guide" href="../aba-vs-antivirus/"><span class="guide-t">ABA vs antivirus</span><span class="guide-d">What Windows Defender does, what ABA does, and why you want both.</span></a></li>
+    </ul>
+  </section>
+</article>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="../" aria-label="A Better Antivirus, front page"><img src="../logo.svg" alt="" width="24" height="24" loading="lazy"><span>A Better Antivirus</span></a>
+      <p>Free, open-source protection against infostealers. Use it alongside Windows Defender.</p>
+    </div>
+    <nav aria-label="Project links">
+      <ul class="foot-links">
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus">GitHub</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/releases">Releases</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/SECURITY.md">Security policy</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/LICENSE">License (MIT)</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/issues">Report a bug</a></li>
+      </ul>
+    </nav>
+    <p class="foot-fine">Windows and Microsoft Defender are trademarks of Microsoft. ABA is an independent project, not affiliated with Microsoft or with any company named on this page. Fonts: Bricolage Grotesque and Geist (<a href="../fonts/LICENSE-geist.txt">SIL Open Font License</a>).</p>
+  </div>
+</footer>
+</body>
+</html>

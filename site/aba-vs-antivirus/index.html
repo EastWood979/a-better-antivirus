@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABA vs Windows Defender and antivirus: what each one does | ABA</title>
+<meta name="description" content="Windows Defender tries to stop malware before it runs. ABA catches the infostealer that got past it, by what it opens. What each one does, side by side, and when ABA fits.">
+<meta name="robots" content="max-image-preview:large, max-snippet:-1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+<link rel="canonical" href="https://abetterantivirus.com/aba-vs-antivirus/">
+<!-- English only: no other language has this page yet. -->
+<link rel="alternate" hreflang="en" href="https://abetterantivirus.com/aba-vs-antivirus/">
+<link rel="alternate" hreflang="x-default" href="https://abetterantivirus.com/aba-vs-antivirus/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="A Better Antivirus">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="ABA vs antivirus">
+<meta property="og:description" content="Windows Defender tries to stop malware before it runs. ABA catches the infostealer that got past it, by what it opens. What each one does, side by side, and when ABA fits.">
+<meta property="og:url" content="https://abetterantivirus.com/aba-vs-antivirus/">
+<meta property="og:image" content="https://abetterantivirus.com/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="The ABA app: a program frozen in a block of ice after it opened a fake Discord login.">
+<meta property="article:published_time" content="2026-11-30">
+<meta property="article:modified_time" content="2026-11-30">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Structured data (schema.org): keep headline = the h1, dateModified = the "Updated" date. -->
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://abetterantivirus.com/aba-vs-antivirus/#article","headline":"ABA vs antivirus","description":"Windows Defender tries to stop malware before it runs. ABA catches the infostealer that got past it, by what it opens. What each one does, side by side, and when ABA fits.","url":"https://abetterantivirus.com/aba-vs-antivirus/","mainEntityOfPage":"https://abetterantivirus.com/aba-vs-antivirus/","inLanguage":"en","datePublished":"2026-11-30","dateModified":"2026-11-30","image":"https://abetterantivirus.com/og.jpg","author":{"@id":"https://abetterantivirus.com/#project"},"publisher":{"@id":"https://abetterantivirus.com/#project"},"isPartOf":{"@id":"https://abetterantivirus.com/#website"},"about":{"@id":"https://abetterantivirus.com/#app"}},{"@type":"Organization","@id":"https://abetterantivirus.com/#project","name":"A Better Antivirus","url":"https://abetterantivirus.com/","logo":{"@type":"ImageObject","url":"https://abetterantivirus.com/apple-touch-icon.png","width":180,"height":180},"sameAs":["https://github.com/vulnix0x4/a-better-antivirus"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Better Antivirus","item":"https://abetterantivirus.com/"},{"@type":"ListItem","position":2,"name":"ABA vs antivirus","item":"https://abetterantivirus.com/aba-vs-antivirus/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../" aria-label="A Better Antivirus, front page">
+      <img src="../logo.svg" alt="" width="28" height="28">
+      <span>A Better Antivirus</span>
+    </a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="../#how">How it works</a>
+      <a href="../#demo">Demo</a>
+      <a href="../#faq">FAQ</a>
+      <a href="https://github.com/vulnix0x4/a-better-antivirus">GitHub</a>
+    </nav>
+    <a class="btn btn-sm" href="../#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="article">
+<article class="wrap">
+  <nav aria-label="Breadcrumb">
+    <ol class="crumbs">
+      <li><a href="../">A Better Antivirus</a></li>
+      <li><a href="../#guides">Guides</a></li>
+      <li aria-current="page">ABA vs antivirus</li>
+    </ol>
+  </nav>
+  <h1>ABA vs antivirus</h1>
+  <p class="lede">ABA isn't an antivirus and doesn't replace one. Keep Windows Defender, or your antivirus, on and add ABA next to it. Defender tries to keep malware off the PC. ABA catches the infostealer that got past it, by what it opens.</p>
+  <p class="updated">Updated <time datetime="2026-11-30">30 November 2026</time></p>
+
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#defender">ABA and Windows Defender</a></li>
+      <li><a href="#edr">ABA and other antivirus or EDR products</a></li>
+      <li><a href="#tokens">ABA and canary tokens</a></li>
+      <li><a href="#fit">When ABA is a good fit</a></li>
+      <li><a href="#not">When it isn't</a></li>
+      <li><a href="#flags">Why does my antivirus flag ABA?</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="defender">ABA and Windows Defender</h2>
+  <p>Microsoft Defender Antivirus comes with Windows and does a lot: it recognises known malware by signature and with Microsoft's cloud, watches how programs behave, scans downloads, and blocks many threats before they ever run. SmartScreen warns about unknown downloads and sites.</p>
+  <p>ABA doesn't do any of that, on purpose. It only adds what an antivirus isn't built for:</p>
+  <div class="table" tabindex="0" role="region" aria-label="Windows Defender compared with ABA">
+    <table>
+      <thead><tr><th scope="col"></th><th scope="col">Windows Defender</th><th scope="col">ABA</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Stops known malware before it runs</th><td data-label="Windows Defender">Yes</td><td data-label="ABA">No</td></tr>
+        <tr><th scope="row">Scans files and downloads</th><td data-label="Windows Defender">Yes</td><td data-label="ABA">No</td></tr>
+        <tr><th scope="row">Removes malware that's already there</th><td data-label="Windows Defender">Yes</td><td data-label="ABA">No</td></tr>
+        <tr><th scope="row">Catches a stealer it has never seen before</th><td data-label="Windows Defender">Sometimes, by behaviour and the cloud</td><td data-label="ABA">Yes, if it opens a bait, whatever the file is</td></tr>
+        <tr><th scope="row">Freezes a program the moment it reads fake credentials</th><td data-label="Windows Defender">No</td><td data-label="ABA">Yes</td></tr>
+        <tr><th scope="row">After a catch: which program read what, what started it, whether anything left the PC</th><td data-label="Windows Defender">Shows what it detected and what it did</td><td data-label="ABA">Yes, in the report</td></tr>
+        <tr><th scope="row">Fake data placed where stealers look</th><td data-label="Windows Defender">No</td><td data-label="ABA">Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>So the two cover different moments. Defender tries to keep malware out. ABA is for the stealer that got past it: a new build no antivirus has a signature for yet, a game crack you chose to run, or something Defender was told to allow. ABA catches it by what it does (opening a bait), not by what it is.</p>
+  <p>ABA works with Defender on and doesn't change Defender's settings.</p>
+
+  <h2 id="edr">ABA and other antivirus or EDR products</h2>
+  <p>Other antivirus suites work much like Defender: recognising malware, scanning, blocking. What's above applies to them too.</p>
+  <p>EDR products (endpoint detection and response) are built for companies. They usually run a kernel driver, send activity from every PC to a central console, and have a security team watching it. Some include decoy files or fake credentials as one feature among many. If your PC is managed by an employer with an EDR, that's the tool that matters there; follow your IT team's rules before adding anything.</p>
+  <p>ABA is for a single PC and the person using it:</p>
+  <ul>
+    <li>no kernel driver, no cloud account, nothing sent anywhere unless you set it up;</li>
+    <li>it decides on the PC itself, in a fraction of a second, and freezes the program instead of only reporting it;</li>
+    <li>it's free and open source, so you can read exactly what it does.</li>
+  </ul>
+  <p>What it gives up for that: it only sees what touches a bait, it can't stand up to malware that already has administrator rights, and it can't watch one process inject code into another as it happens (that needs a kernel driver). <a href="https://github.com/vulnix0x4/a-better-antivirus#honest-limitations">All the limits</a>.</p>
+
+  <h2 id="tokens">ABA and canary tokens</h2>
+  <p>Canary tokens tell you when stolen fake credentials are used, which can be days later and from anywhere. ABA works earlier, on the PC, while the theft is happening. They fit together, and ABA can create canary tokens for you. <a href="../canary-files/">Canary files against infostealers</a> compares the two.</p>
+
+  <h2 id="fit">When ABA is a good fit</h2>
+  <ul>
+    <li>You use Windows Defender (or another antivirus) and want a second line for when it misses something.</li>
+    <li>You run things from the internet that antivirus tends to flag or allow by exception: mods, cracks, cheats, tools from small developers.</li>
+    <li>You keep browser sessions, crypto wallets, Discord or Telegram on the PC and want to know at once if something goes after them.</li>
+  </ul>
+
+  <h2 id="not">When it isn't</h2>
+  <ul>
+    <li>As your only protection. Without an antivirus, nothing stops malware from running in the first place.</li>
+    <li>On a PC that may already be infected. ABA doesn't scan or clean: <a href="../check-for-infostealers/">check your PC first</a>.</li>
+    <li>On a work PC managed by an EDR, unless your IT team says it's fine.</li>
+  </ul>
+
+  <h2 id="flags">Why does my antivirus flag ABA?</h2>
+  <p>A few engines sometimes flag new ABA releases. ABA does things that look odd out of context: it watches files, freezes programs and can cut a program off the network. Releases are built in the open by GitHub Actions, and every file is listed in a <code>SHA256SUMS.txt</code> signed with ABA's release key. Check that your download's hash matches, and report the detection to the antivirus company as a false positive.</p>
+
+  <aside class="cta-box" aria-labelledby="cta-title">
+    <h2 id="cta-title">Catch the next one</h2>
+    <p>ABA plants fake passwords, wallets and app logins where infostealers look, and freezes any program that opens one, usually within 0.1&nbsp;s. Free and open source, for Windows, macOS and Linux. Keep your antivirus on: ABA works next to it.</p>
+    <div class="cta">
+      <a class="btn btn-lg" href="https://github.com/vulnix0x4/a-better-antivirus/releases/latest/download/ABA-Setup.exe">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Download for Windows
+      </a>
+      <a class="btn btn-lg btn-ghost" href="../#demo">See the demo</a>
+    </div>
+  </aside>
+
+  <section class="more" aria-labelledby="more-title">
+    <h2 id="more-title">More guides</h2>
+    <ul class="guide-list">
+      <li><a class="guide" href="../what-is-an-infostealer/"><span class="guide-t">What is an infostealer?</span><span class="guide-d">What they take, how they get in, and why a stolen cookie gets past your password and 2FA.</span></a></li>
+      <li><a class="guide" href="../check-for-infostealers/"><span class="guide-t">How to check your PC for an infostealer</span><span class="guide-d">The signs, the scans to run, and what to change first, from another device.</span></a></li>
+      <li><a class="guide" href="../canary-files/"><span class="guide-t">Canary files against infostealers</span><span class="guide-d">Why fake files that nothing should open catch stealers, and how to set one up yourself.</span></a></li>
+    </ul>
+  </section>
+</article>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="../" aria-label="A Better Antivirus, front page"><img src="../logo.svg" alt="" width="24" height="24" loading="lazy"><span>A Better Antivirus</span></a>
+      <p>Free, open-source protection against infostealers. Use it alongside Windows Defender.</p>
+    </div>
+    <nav aria-label="Project links">
+      <ul class="foot-links">
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus">GitHub</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/releases">Releases</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/SECURITY.md">Security policy</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/LICENSE">License (MIT)</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/issues">Report a bug</a></li>
+      </ul>
+    </nav>
+    <p class="foot-fine">Windows and Microsoft Defender are trademarks of Microsoft. ABA is an independent project, not affiliated with Microsoft or with any company named on this page. Fonts: Bricolage Grotesque and Geist (<a href="../fonts/LICENSE-geist.txt">SIL Open Font License</a>).</p>
+  </div>
+</footer>
+</body>
+</html>

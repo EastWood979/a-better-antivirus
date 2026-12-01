@@ -1,0 +1,2 @@
+/* The website demo: no window buttons. (No overscroll-behavior: the page must scroll through the frame.) */
+#wc{display:none!important}

@@ -10,3 +10,10 @@ cmd/aba-app/frontend/** -text
 # storelist.txt scrambled, byte for byte (a test checks), so neither may change.
 internal/baits/storelist.txt -text
 internal/baits/storelist.bin binary
+
+# The website is checked and dated byte for byte (scripts/sitei18n: each
+# translation is matched against the English page, sitemap dates move with a
+# page's SHA-256): never convert line endings there, or a Windows checkout
+# fails those checks.
+site/** -text
+scripts/sitei18n/** -text

@@ -2,10 +2,9 @@
 
 # A Better Antivirus
 
-**It's not an antivirus. It's a better one.**
+ABA is a free, open-source infostealer detector for Windows, macOS and Linux. It plants fake passwords, crypto wallets, Discord tokens and browser logins where stealers look, and freezes any program that opens one. Use it alongside Windows Defender.
 
-Catch infostealers in the act. ABA plants fake passwords, wallets and app data<br>
-that honest software has no reason to read, and freezes whatever goes for them.
+**It's not an antivirus. It's a better one.**
 
 **[abetterantivirus.com](https://abetterantivirus.com)**
 
@@ -18,11 +17,17 @@ that honest software has no reason to read, and freezes whatever goes for them.
 
 <a href="docs/demo.mp4"><img src="docs/demo.gif" alt="A real Discord token stealer, Windows Defender off: ABA freezes it the moment it opens a bait" width="800"></a>
 
-<sub>A real Discord token stealer with Windows Defender off. It went for a fake Discord token and was frozen 158 ms later.<br><a href="docs/demo.mp4">Watch the full video with sound (47 s)</a></sub>
+<sub>A real Discord token stealer with Windows Defender off. It went for a fake Discord token and was frozen 158 ms later.<br><a href="docs/demo.mp4">Watch the full video with sound (46 s)</a></sub>
 
 </div>
 
 Despite the name, **keep Windows Defender on.** Antivirus tries to stop malware from running; ABA is the tripwire for when something gets past it, and that's the part antivirus is bad at. ([How ABA compares](docs/comparison.md))
+
+<p align="center"><img src="docs/app-frozen.webp" alt="The ABA app after a catch: a big “Frozen.” headline, and the program that opened a fake Discord login shown as a red virus inside a block of ice, with Kill it, Unfreeze once and It's mine" width="800"></p>
+
+ABA comes with a desktop app on Windows, macOS and Linux. It shows your baits on a 3D map, shows each catch as it happens, and lets you kill the program, let it go once or trust it. Everything the `aba` command does is in the app too. [Try it in your browser](https://abetterantivirus.com/#demo) on made-up data.
+
+<p align="center"><img src="docs/app-home.webp" alt="The app's home screen: Protected, 14 baits armed, shown as glowing gems on a green web" width="395">&nbsp;<img src="docs/app-report.webp" alt="The app's full report on a catch: a timeline of the two seconds that mattered, what to do now, and where the program was sending" width="395"></p>
 
 ## Install
 
@@ -97,6 +102,8 @@ Infostealers (Lumma, RedLine, Vidar, StealC…) are the most common malware on p
 - **Canary tokens** (optional): the fake AWS keys and a link in `passwords.txt` are real [canarytokens.org](https://canarytokens.org) tokens. If an infostealer gets your data and someone *uses* them later, you get an email — even if your PC was never online to tell you.
 
 ABA catches infostealers by **what they do**, not by recognising the file, so it works on brand-new ones no antivirus has a signature for yet.
+
+Longer guides on the website: [What is an infostealer?](https://abetterantivirus.com/what-is-an-infostealer/) · [How to check your PC for an infostealer](https://abetterantivirus.com/check-for-infostealers/) · [Canary files against infostealers](https://abetterantivirus.com/canary-files/) · [ABA vs antivirus](https://abetterantivirus.com/aba-vs-antivirus/)
 
 ```
 > aba test

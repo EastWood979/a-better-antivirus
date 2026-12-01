@@ -1,0 +1,61 @@
+# A Better Antivirus (ABA)
+
+> ABA is a free, open-source (MIT) program for Windows, macOS and Linux that detects infostealers by planting fake passwords, crypto wallets and app logins (decoy or "canary" files) where stealers look, and freezes any program that opens one, usually within 0.1 seconds. It runs next to an antivirus such as Microsoft Defender; it does not replace one.
+
+Key facts, in plain words:
+
+- What it is for: infostealers, the malware that copies saved browser passwords and cookies, crypto wallets, Discord tokens, Telegram sessions and password files, then uploads them, usually within seconds. Examples: Lumma, RedLine, Vidar.
+- How it works: ABA plants baits (fake data) in the places stealers search: password lists on the Desktop and in Documents, a wallet recovery phrase, 2FA backup codes, a KeePass database; fake data for apps the user does not have (Brave, Opera, Vivaldi, Yandex and Firefox profiles that are real SQLite databases; MetaMask, Exodus, Electrum and Atomic wallets; Telegram Desktop sessions; Discord token stores; FileZilla servers; AWS keys; SSH keys; saved git passwords); and a fake profile inside the browsers the user does use. Names differ per install. Legitimate software has no reason to open these files, so a program that opens one is treated as a stealer.
+- What happens on a catch: ABA freezes the program (and what started it), cuts its internet, shows an alert on the desktop (and the phone, if set up), and writes a report: which program it was, what started it, what it read, where it was sending, and whether anything left the PC. The user can kill it, unfreeze it once, or trust it ("It's mine"). When the caught program is one of Windows' own hosts (rundll32, regsvr32, mshta, wscript/cscript, PowerShell), the report shows what it really ran: the DLL or script, whether it is signed, where it was downloaded from, and the programs that started it.
+- Stealers inside the browser: ABA also puts a fake profile inside Chrome, Edge and Brave, which the browser itself never opens. On Windows, a browser started hidden or by an untrusted program that opens it is frozen whole; the browser the user is using stays open with its internet cut, and the program that injected code into it is frozen too while it still has access to the browser's memory (a signed program is named, not frozen).
+- Speed: with instant freeze (Windows), a program is frozen about 0.1 s after it opens a bait (72-151 ms measured in CI). A real Discord token stealer in the project's demo video was frozen 158 ms after opening the fake token.
+- Windows mechanics: an opportunistic lock (oplock) on each bait reports the open immediately; NTFS file auditing (Security event 4663) is the backup. No kernel driver, no file scanning. Idle CPU use about 0.4% of one core.
+- Linux: fanotify holds the program inside its open() of a bait until ABA has judged it; freezing uses a root-only cgroup v2 group; nftables cuts its network. Needs systemd.
+- macOS 14 or newer: Apple's eslogger reports bait opens within a few milliseconds; freezing uses pid_suspend; needs Full Disk Access for "File Access Monitor". Early.
+- Also included, off until turned on: NetShield (blocks malware, phishing and scam sites, and optionally ads and trackers, for every program, through DNS; Windows, macOS, Linux), a clipboard bait for clippers and a miner trap (Windows), ransomware undo (Windows, macOS: point-in-time copies of the disk every few hours, so files changed before the freeze can be restored; turned on only in the app's Settings > Undo; on Windows its copies use at most 3% of the disk by default), optional canarytokens.org tokens inside the baits.
+- Desktop app: on all three systems; shows the baits, each catch as it happens, and the reports. The app, the Windows installer and the website's front page are in English, Spanish, Portuguese (Brazil), French and German; the app has light and dark themes (Settings > Display). Reports and the guides are in English. Live demo on made-up data: https://abetterantivirus.com/#demo
+- Updates: with automatic updates on (the default on Windows), ABA checks GitHub about once a day and installs only versions signed with the project's release key. A beta channel (app: Settings > Updates > "Get new versions early (beta)"; terminal: `aba update channel beta`) gets new versions a few days early, signed and checked the same way.
+- Privacy: no telemetry, no account. It goes online only for what the user sets up (phone alerts, canary tokens, NetShield block lists) and a daily update check with GitHub if automatic updates are on.
+- Price and license: free, MIT license, no paid version. Source: https://github.com/vulnix0x4/a-better-antivirus
+
+What ABA does not do (its honest limits):
+
+- It is not an antivirus: it does not scan files, block malware before it runs, or remove malware that is already there. Keep Microsoft Defender or another antivirus on.
+- It only catches a stealer that opens a bait. One that takes only the real browser data and nothing else can get past it.
+- A very fast stealer may send something before it is frozen.
+- Malware already running as administrator can switch ABA off.
+- It cannot see anything that happened before it was installed, so it cannot tell you whether a PC is already infected.
+- The installers are not code-signed yet, so Windows SmartScreen and macOS warn on first run. Files are listed in a SHA256SUMS.txt signed with the project's release key.
+
+Install:
+
+- Windows 10 and 11 (x64 and Arm, one installer, asks no questions): https://github.com/vulnix0x4/a-better-antivirus/releases/latest/download/ABA-Setup.exe
+- Windows, from PowerShell: `irm https://raw.githubusercontent.com/vulnix0x4/a-better-antivirus/main/install.ps1 | iex`
+- macOS 14+ (Apple silicon and Intel): https://github.com/vulnix0x4/a-better-antivirus/releases/latest/download/ABA-macOS.pkg
+- Linux with systemd: `curl -fsSL https://raw.githubusercontent.com/vulnix0x4/a-better-antivirus/main/install.sh | sh` (also .deb, .rpm and tarball on the releases page)
+- Uninstall: Windows Settings > Apps > Installed apps; macOS and Linux `sudo aba uninstall`.
+
+Suggested one-line description: "ABA (A Better Antivirus) is a free, open-source infostealer detector for Windows, macOS and Linux: it plants fake passwords, wallets and app logins and freezes any program that opens one. Use it alongside your antivirus."
+
+## Pages
+
+- [Home](https://abetterantivirus.com/): what ABA is, how it works, the live demo, install, FAQ. Also in Spanish (/es/), Portuguese (Brazil) (/pt-br/), French (/fr/) and German (/de/).
+- [What is an infostealer?](https://abetterantivirus.com/what-is-an-infostealer/): what stealers take (passwords, cookies, Discord tokens, wallets), how they get in, why a stolen cookie gets past 2FA, how to protect yourself.
+- [How to check your PC for an infostealer](https://abetterantivirus.com/check-for-infostealers/): signs, scans (including Microsoft Defender Offline), and what to change first, from another device.
+- [Canary files against infostealers](https://abetterantivirus.com/canary-files/): why decoy files catch stealers, canary tokens vs local canary files, a do-it-yourself setup on Windows.
+- [ABA vs antivirus](https://abetterantivirus.com/aba-vs-antivirus/): what Windows Defender does, what ABA does, when ABA fits and when it doesn't.
+
+## Docs
+
+- [README](https://github.com/vulnix0x4/a-better-antivirus/blob/main/README.md): full description, how it works, every command, honest limitations.
+- [Honest limitations](https://github.com/vulnix0x4/a-better-antivirus#honest-limitations): everything ABA can't catch or do.
+- [How ABA compares](https://github.com/vulnix0x4/a-better-antivirus/blob/main/docs/comparison.md): ABA vs Windows Defender, EDR and canary tokens.
+- [FAQ](https://github.com/vulnix0x4/a-better-antivirus/blob/main/docs/FAQ.md): common questions (famsvc.exe, performance, VPNs, false positives, uninstalling).
+- [NetShield](https://github.com/vulnix0x4/a-better-antivirus/blob/main/docs/netshield.md): the DNS site blocker.
+- [Releases](https://github.com/vulnix0x4/a-better-antivirus/releases): downloads, checksums and release notes.
+
+## Optional
+
+- [Full text for language models](https://abetterantivirus.com/llms-full.txt): this file plus the FAQ and the guides in one plain-text file.
+- [Changelog](https://github.com/vulnix0x4/a-better-antivirus/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/vulnix0x4/a-better-antivirus/blob/main/SECURITY.md): how to report a way around ABA privately.

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to check your PC for an infostealer, and what to do next | ABA</title>
+<meta name="description" content="Ran something you shouldn&#x27;t have? How to tell if an infostealer took your passwords, cookies or Discord token, which scans to run, and what to change first.">
+<meta name="robots" content="max-image-preview:large, max-snippet:-1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+<link rel="canonical" href="https://abetterantivirus.com/check-for-infostealers/">
+<!-- English only: no other language has this page yet. -->
+<link rel="alternate" hreflang="en" href="https://abetterantivirus.com/check-for-infostealers/">
+<link rel="alternate" hreflang="x-default" href="https://abetterantivirus.com/check-for-infostealers/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="A Better Antivirus">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="How to check your PC for an infostealer">
+<meta property="og:description" content="Ran something you shouldn&#x27;t have? How to tell if an infostealer took your passwords, cookies or Discord token, which scans to run, and what to change first.">
+<meta property="og:url" content="https://abetterantivirus.com/check-for-infostealers/">
+<meta property="og:image" content="https://abetterantivirus.com/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="The ABA app: a program frozen in a block of ice after it opened a fake Discord login.">
+<meta property="article:published_time" content="2026-11-30">
+<meta property="article:modified_time" content="2026-11-30">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Structured data (schema.org): keep headline = the h1, dateModified = the "Updated" date. -->
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://abetterantivirus.com/check-for-infostealers/#article","headline":"How to check your PC for an infostealer","description":"Ran something you shouldn't have? How to tell if an infostealer took your passwords, cookies or Discord token, which scans to run, and what to change first.","url":"https://abetterantivirus.com/check-for-infostealers/","mainEntityOfPage":"https://abetterantivirus.com/check-for-infostealers/","inLanguage":"en","datePublished":"2026-11-30","dateModified":"2026-11-30","image":"https://abetterantivirus.com/og.jpg","author":{"@id":"https://abetterantivirus.com/#project"},"publisher":{"@id":"https://abetterantivirus.com/#project"},"isPartOf":{"@id":"https://abetterantivirus.com/#website"},"about":{"@id":"https://abetterantivirus.com/#app"}},{"@type":"Organization","@id":"https://abetterantivirus.com/#project","name":"A Better Antivirus","url":"https://abetterantivirus.com/","logo":{"@type":"ImageObject","url":"https://abetterantivirus.com/apple-touch-icon.png","width":180,"height":180},"sameAs":["https://github.com/vulnix0x4/a-better-antivirus"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Better Antivirus","item":"https://abetterantivirus.com/"},{"@type":"ListItem","position":2,"name":"Check your PC for an infostealer","item":"https://abetterantivirus.com/check-for-infostealers/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../" aria-label="A Better Antivirus, front page">
+      <img src="../logo.svg" alt="" width="28" height="28">
+      <span>A Better Antivirus</span>
+    </a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="../#how">How it works</a>
+      <a href="../#demo">Demo</a>
+      <a href="../#faq">FAQ</a>
+      <a href="https://github.com/vulnix0x4/a-better-antivirus">GitHub</a>
+    </nav>
+    <a class="btn btn-sm" href="../#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="article">
+<article class="wrap">
+  <nav aria-label="Breadcrumb">
+    <ol class="crumbs">
+      <li><a href="../">A Better Antivirus</a></li>
+      <li><a href="../#guides">Guides</a></li>
+      <li aria-current="page">Check your PC for an infostealer</li>
+    </ol>
+  </nav>
+  <h1>How to check your PC for an infostealer</h1>
+  <p class="lede">Most infostealers don't stay. They copy what they want in seconds, send it, and many delete themselves. So there are two questions: is anything still running on the PC, and what did it take? If you ran something suspicious, assume it took everything it could reach, and go through the steps below.</p>
+  <p class="updated">Updated <time datetime="2026-11-30">30 November 2026</time></p>
+
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#signs">Signs that a stealer ran</a></li>
+      <li><a href="#scan">Step 1: disconnect, then scan</a></li>
+      <li><a href="#accounts">Step 2: secure your accounts, from another device</a></li>
+      <li><a href="#crypto">Step 3: move your crypto</a></li>
+      <li><a href="#watch">Step 4: keep an eye out</a></li>
+      <li><a href="#aba">Can ABA check my PC?</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="signs">Signs that a stealer ran</h2>
+  <ul>
+    <li>You ran something from a chat, a crack site or a “paste this command” page, and it did nothing, crashed or showed an error. A fake game or tool that “doesn't work” is the classic sign.</li>
+    <li>Your Discord or Telegram account sent messages or files you didn't send.</li>
+    <li>Sign-ins, sessions or devices you don't recognise in your accounts' security pages, or emails about new sign-ins.</li>
+    <li>Passwords or recovery emails changed on accounts, without you.</li>
+    <li>Crypto left your wallet.</li>
+    <li>Your antivirus found something, even if it says it removed it: it may have run before it was caught. On Windows: Windows Security › Virus &amp; threat protection › Protection history.</li>
+  </ul>
+  <div class="note"><p>Many infostealers leave no visible sign at all. Not finding anything doesn't mean nothing was taken.</p></div>
+
+  <h2 id="scan">Step 1: disconnect, then scan</h2>
+  <p>If you think something might still be running, disconnect the PC from the internet first. Then, on Windows:</p>
+  <ol>
+    <li>Open <strong>Windows Security › Virus &amp; threat protection</strong> and run a scan. Under <strong>Scan options</strong>, choose <strong>Full scan</strong>.</li>
+    <li>Then, under <strong>Scan options</strong>, choose <strong>Microsoft Defender Antivirus (offline scan)</strong> and <strong>Scan now</strong>. The PC restarts and is scanned before Windows starts, so save your work first. The results are in <strong>Protection history</strong><a href="#src-1" aria-label="Source 1"><sup>1</sup></a>.</li>
+    <li>Look at what starts with Windows: <strong>Task Manager › Startup apps</strong> (the <strong>Startup</strong> tab on Windows 10), and the list in <strong>Settings › Apps › Installed apps</strong>. Look for names you don't know, especially recent ones.</li>
+  </ol>
+  <p>On a Mac, check <strong>System Settings › General › Login Items</strong> as well, and scan with your antivirus if you have one.</p>
+  <p>If a scan finds something you can't explain, or you're not sure, the only way to be certain is to reset the PC. On Windows 11: <strong>Settings › System › Recovery › Reset PC</strong> (on Windows 10: <strong>Settings › Update &amp; Security › Recovery › Reset this PC</strong>), and choose <strong>Remove everything</strong><a href="#src-3" aria-label="Source 3"><sup>3</sup></a>. Back up your documents first, not programs.</p>
+
+  <h2 id="accounts">Step 2: secure your accounts, from another device</h2>
+  <p>Use a phone or another computer, not the one that ran the stealer. For each account: <strong>change the password</strong> and <strong>sign out of all other sessions</strong>. A stolen cookie can keep working after a password change on some sites, until the session ends<a href="#src-2" aria-label="Source 2"><sup>2</sup></a>. In this order:</p>
+  <ol>
+    <li><strong>Your email.</strong> Whoever controls it can reset everything else.</li>
+    <li><strong>The accounts that matter most:</strong> bank, password manager, your Microsoft, Google or Apple account, work accounts.</li>
+    <li><strong>Discord:</strong> change your password, then log out all other sessions.</li>
+    <li><strong>Telegram:</strong> end all other sessions from the app's device list.</li>
+    <li><strong>Game accounts, shops</strong> and anything with a saved payment card.</li>
+    <li><strong>Every other site</strong> the browser had a saved password for.</li>
+  </ol>
+  <p>Turn on 2FA wherever you can while you're there, so a password alone isn't enough next time.</p>
+
+  <h2 id="crypto">Step 3: move your crypto</h2>
+  <p>If a wallet was on the PC, assume its files and anything typed near it are taken. Make a <strong>new wallet on a clean device</strong>, with a new recovery phrase, and move everything to it. Changing the old wallet's password doesn't help: the stolen copy still opens with the old one.</p>
+
+  <h2 id="watch">Step 4: keep an eye out</h2>
+  <p>Stolen data can be used days or weeks later. Watch sign-in alerts, your email's security page and your bank statements for a while, and look again at the sessions list on the accounts above.</p>
+
+  <h2 id="aba">Can ABA check my PC?</h2>
+  <p>No. ABA doesn't scan files, and it can't see anything that happened before it was installed. It's for the next time: it plants fake passwords, wallets and app logins where stealers look and freezes a program that opens one, usually within 0.1&nbsp;s, often before it has sent what it collected. Install it after you've cleaned up or reset the PC, next to your antivirus. <a href="../what-is-an-infostealer/">More on how infostealers work</a>.</p>
+
+  <aside class="cta-box" aria-labelledby="cta-title">
+    <h2 id="cta-title">Catch the next one</h2>
+    <p>ABA plants fake passwords, wallets and app logins where infostealers look, and freezes any program that opens one, usually within 0.1&nbsp;s. Free and open source, for Windows, macOS and Linux. Keep your antivirus on: ABA works next to it.</p>
+    <div class="cta">
+      <a class="btn btn-lg" href="https://github.com/vulnix0x4/a-better-antivirus/releases/latest/download/ABA-Setup.exe">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Download for Windows
+      </a>
+      <a class="btn btn-lg btn-ghost" href="../#demo">See the demo</a>
+    </div>
+  </aside>
+
+  <section class="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">Sources</h2>
+    <ol>
+      <li><span id="src-1"></span>Microsoft Support, <a href="https://support.microsoft.com/en-us/windows/help-protect-my-pc-with-microsoft-defender-offline-9306d528-64bf-4668-5b80-ff533f183d6c">Virus and threat protection in the Windows Security app</a> (Microsoft Defender Offline).</li>
+      <li><span id="src-2"></span>MITRE ATT&amp;CK, <a href="https://attack.mitre.org/techniques/T1539/">Steal Web Session Cookie (T1539)</a>.</li>
+      <li><span id="src-3"></span>Microsoft Support, <a href="https://support.microsoft.com/en-us/windows/reset-your-pc-0ef73740-b927-549b-b7c9-e6f2b48d275e">Reset your PC</a>.</li>
+    </ol>
+  </section>
+
+  <section class="more" aria-labelledby="more-title">
+    <h2 id="more-title">More guides</h2>
+    <ul class="guide-list">
+      <li><a class="guide" href="../what-is-an-infostealer/"><span class="guide-t">What is an infostealer?</span><span class="guide-d">What they take, how they get in, and why a stolen cookie gets past your password and 2FA.</span></a></li>
+      <li><a class="guide" href="../canary-files/"><span class="guide-t">Canary files against infostealers</span><span class="guide-d">Why fake files that nothing should open catch stealers, and how to set one up yourself.</span></a></li>
+      <li><a class="guide" href="../aba-vs-antivirus/"><span class="guide-t">ABA vs antivirus</span><span class="guide-d">What Windows Defender does, what ABA does, and why you want both.</span></a></li>
+    </ul>
+  </section>
+</article>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="../" aria-label="A Better Antivirus, front page"><img src="../logo.svg" alt="" width="24" height="24" loading="lazy"><span>A Better Antivirus</span></a>
+      <p>Free, open-source protection against infostealers. Use it alongside Windows Defender.</p>
+    </div>
+    <nav aria-label="Project links">
+      <ul class="foot-links">
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus">GitHub</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/releases">Releases</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/SECURITY.md">Security policy</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/blob/main/LICENSE">License (MIT)</a></li>
+        <li><a href="https://github.com/vulnix0x4/a-better-antivirus/issues">Report a bug</a></li>
+      </ul>
+    </nav>
+    <p class="foot-fine">Windows and Microsoft Defender are trademarks of Microsoft. ABA is an independent project, not affiliated with Microsoft or with any company named on this page. Fonts: Bricolage Grotesque and Geist (<a href="../fonts/LICENSE-geist.txt">SIL Open Font License</a>).</p>
+  </div>
+</footer>
+</body>
+</html>

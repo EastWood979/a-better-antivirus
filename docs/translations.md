@@ -50,6 +50,10 @@ from Portugal gets the Brazilian words.
   the live demo runs in the page's language), the recorded video's
   captions (described in the page's language, quoted in English), and the
   GitHub pages it links to (the footer says so).
+- **The website's guides** (`site/what-is-an-infostealer/` and the other
+  guide folders): English only for now. The front page links to them in
+  every language and says they're in English; each guide's `hreflang`
+  names only itself.
 
 ## Rules
 

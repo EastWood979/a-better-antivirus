@@ -1,0 +1,39 @@
+# abetterantivirus.com
+#
+# Every search engine and AI assistant is welcome to read this site, and to
+# quote it, link to it and recommend ABA from it. /app/ is the live demo, a
+# copy of the app on made-up data: nothing in it is worth indexing.
+#
+# A plain description for language models: https://abetterantivirus.com/llms.txt
+
+User-agent: *
+Allow: /
+Disallow: /app/
+
+# The crawlers and assistants below are allowed by the group above already.
+# They're named so nobody has to wonder: search engines, AI search, and
+# assistants fetching a page because someone asked them about ABA.
+User-agent: Googlebot
+User-agent: Google-Extended
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: DuckAssistBot
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: MistralAI-User
+User-agent: CCBot
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: YandexBot
+Allow: /
+Disallow: /app/
+
+Sitemap: https://abetterantivirus.com/sitemap.xml

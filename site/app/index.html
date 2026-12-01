@@ -1,0 +1,68 @@
+<!-- Built by cmd/aba-app/uitest/site-demo.mjs from cmd/aba-app/frontend. Don't edit: run it again. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ABA (demo)</title>
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<script src="demo.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="demo.css">
+<meta name="robots" content="noindex">
+</head>
+<body data-mode="loading" data-screen="">
+<div class="window" id="window">
+
+  <header class="titlebar">
+    <div class="brand"><span class="mark"></span><b>ABA</b><span class="tb-state" id="tbState" data-i18n="frame.starting">Starting</span></div>
+  </header>
+
+  <nav class="rail full-only" id="rail" aria-label="Screens" data-i18n-aria="nav.label">
+    <button type="button" data-nav="home"><i class="ri"></i><em data-i18n="nav.home">Home</em></button>
+    <button type="button" data-nav="history"><i class="ri"></i><em data-i18n="nav.history">History</em></button>
+    <button type="button" data-nav="baits"><i class="ri"></i><em data-i18n="nav.baits">Baits</em></button>
+    <button type="button" data-nav="trusted"><i class="ri"></i><em data-i18n="nav.trusted">Trusted</em></button>
+    <button type="button" data-nav="settings"><i class="ri"></i><em data-i18n="nav.settings">Settings</em></button>
+    <div class="rail-foot"><span class="live" id="railLive"></span><em id="ver"></em></div>
+  </nav>
+
+  <main class="stage full-only" id="stage">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <p class="sr" id="sceneSum"></p>
+    <div class="atmo"></div>
+    <div id="tags"><div class="btag lone" id="loneTag"><span class="tile"></span><span class="bt-l"></span><u></u></div></div>
+
+    <section class="screen" id="home" aria-label="Home" data-i18n-aria="nav.home"></section>
+    <section class="screen" id="caught" aria-label="Caught" data-i18n-aria="screen.caught"></section>
+    <section class="screen" id="report" aria-label="Full report" data-i18n-aria="screen.report"></section>
+    <section class="screen" id="history" aria-label="History" data-i18n-aria="nav.history"></section>
+    <section class="screen" id="baits" aria-label="Baits" data-i18n-aria="nav.baits"></section>
+    <section class="screen" id="catalog" aria-label="Add a bait" data-i18n-aria="screen.catalog"></section>
+    <section class="screen" id="trusted" aria-label="Trusted" data-i18n-aria="nav.trusted"></section>
+    <section class="screen" id="settings" aria-label="Settings" data-i18n-aria="nav.settings"></section>
+
+    <div id="intruder" aria-hidden="true"><i class="in-i"></i><span class="in-l"></span></div>
+    <div class="held" id="held"><i class="held-i"></i><span id="heldW">Held in ice for <b id="heldT">0:00</b></span></div>
+    <div class="testcard panel" id="testCard" hidden></div>
+    <p class="notice" id="notice" hidden></p>
+  </main>
+
+  <main class="locked locked-only" id="locked"></main>
+
+  <div class="welcome full-only" id="welcome" hidden></div>
+  <div class="whatsnew full-only" id="whatsnew" hidden></div>
+  <div class="bye" id="bye" hidden></div>
+  <aside class="panel diag" id="diag" hidden></aside>
+  <div class="wc" id="wc">
+    <button type="button" id="wMin" aria-label="Minimise" data-i18n-aria="frame.minimise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+    <button type="button" id="wMax" aria-label="Maximise" data-i18n-aria="frame.maximise"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1"/></svg></button>
+    <button type="button" id="wClose" aria-label="Close" data-i18n-aria="frame.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="flash" id="flash"></div>
+  <div id="toasts"></div>
+  <div class="sr" id="announce" role="alert" aria-atomic="true"></div>
+  <div id="overlay"></div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

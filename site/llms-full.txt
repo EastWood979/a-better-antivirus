@@ -1,0 +1,450 @@
+<!-- Made by scripts/sitei18n from llms.txt, the front page's FAQ and the guides. Don't edit: run it again. -->
+
+# A Better Antivirus (ABA)
+
+> ABA is a free, open-source (MIT) program for Windows, macOS and Linux that detects infostealers by planting fake passwords, crypto wallets and app logins (decoy or "canary" files) where stealers look, and freezes any program that opens one, usually within 0.1 seconds. It runs next to an antivirus such as Microsoft Defender; it does not replace one.
+
+Key facts, in plain words:
+
+- What it is for: infostealers, the malware that copies saved browser passwords and cookies, crypto wallets, Discord tokens, Telegram sessions and password files, then uploads them, usually within seconds. Examples: Lumma, RedLine, Vidar.
+- How it works: ABA plants baits (fake data) in the places stealers search: password lists on the Desktop and in Documents, a wallet recovery phrase, 2FA backup codes, a KeePass database; fake data for apps the user does not have (Brave, Opera, Vivaldi, Yandex and Firefox profiles that are real SQLite databases; MetaMask, Exodus, Electrum and Atomic wallets; Telegram Desktop sessions; Discord token stores; FileZilla servers; AWS keys; SSH keys; saved git passwords); and a fake profile inside the browsers the user does use. Names differ per install. Legitimate software has no reason to open these files, so a program that opens one is treated as a stealer.
+- What happens on a catch: ABA freezes the program (and what started it), cuts its internet, shows an alert on the desktop (and the phone, if set up), and writes a report: which program it was, what started it, what it read, where it was sending, and whether anything left the PC. The user can kill it, unfreeze it once, or trust it ("It's mine"). When the caught program is one of Windows' own hosts (rundll32, regsvr32, mshta, wscript/cscript, PowerShell), the report shows what it really ran: the DLL or script, whether it is signed, where it was downloaded from, and the programs that started it.
+- Stealers inside the browser: ABA also puts a fake profile inside Chrome, Edge and Brave, which the browser itself never opens. On Windows, a browser started hidden or by an untrusted program that opens it is frozen whole; the browser the user is using stays open with its internet cut, and the program that injected code into it is frozen too while it still has access to the browser's memory (a signed program is named, not frozen).
+- Speed: with instant freeze (Windows), a program is frozen about 0.1 s after it opens a bait (72-151 ms measured in CI). A real Discord token stealer in the project's demo video was frozen 158 ms after opening the fake token.
+- Windows mechanics: an opportunistic lock (oplock) on each bait reports the open immediately; NTFS file auditing (Security event 4663) is the backup. No kernel driver, no file scanning. Idle CPU use about 0.4% of one core.
+- Linux: fanotify holds the program inside its open() of a bait until ABA has judged it; freezing uses a root-only cgroup v2 group; nftables cuts its network. Needs systemd.
+- macOS 14 or newer: Apple's eslogger reports bait opens within a few milliseconds; freezing uses pid_suspend; needs Full Disk Access for "File Access Monitor". Early.
+- Also included, off until turned on: NetShield (blocks malware, phishing and scam sites, and optionally ads and trackers, for every program, through DNS; Windows, macOS, Linux), a clipboard bait for clippers and a miner trap (Windows), ransomware undo (Windows, macOS: point-in-time copies of the disk every few hours, so files changed before the freeze can be restored; turned on only in the app's Settings > Undo; on Windows its copies use at most 3% of the disk by default), optional canarytokens.org tokens inside the baits.
+- Desktop app: on all three systems; shows the baits, each catch as it happens, and the reports. The app, the Windows installer and the website's front page are in English, Spanish, Portuguese (Brazil), French and German; the app has light and dark themes (Settings > Display). Reports and the guides are in English. Live demo on made-up data: https://abetterantivirus.com/#demo
+- Updates: with automatic updates on (the default on Windows), ABA checks GitHub about once a day and installs only versions signed with the project's release key. A beta channel (app: Settings > Updates > "Get new versions early (beta)"; terminal: `aba update channel beta`) gets new versions a few days early, signed and checked the same way.
+- Privacy: no telemetry, no account. It goes online only for what the user sets up (phone alerts, canary tokens, NetShield block lists) and a daily update check with GitHub if automatic updates are on.
+- Price and license: free, MIT license, no paid version. Source: https://github.com/vulnix0x4/a-better-antivirus
+
+What ABA does not do (its honest limits):
+
+- It is not an antivirus: it does not scan files, block malware before it runs, or remove malware that is already there. Keep Microsoft Defender or another antivirus on.
+- It only catches a stealer that opens a bait. One that takes only the real browser data and nothing else can get past it.
+- A very fast stealer may send something before it is frozen.
+- Malware already running as administrator can switch ABA off.
+- It cannot see anything that happened before it was installed, so it cannot tell you whether a PC is already infected.
+- The installers are not code-signed yet, so Windows SmartScreen and macOS warn on first run. Files are listed in a SHA256SUMS.txt signed with the project's release key.
+
+Install:
+
+- Windows 10 and 11 (x64 and Arm, one installer, asks no questions): https://github.com/vulnix0x4/a-better-antivirus/releases/latest/download/ABA-Setup.exe
+- Windows, from PowerShell: `irm https://raw.githubusercontent.com/vulnix0x4/a-better-antivirus/main/install.ps1 | iex`
+- macOS 14+ (Apple silicon and Intel): https://github.com/vulnix0x4/a-better-antivirus/releases/latest/download/ABA-macOS.pkg
+- Linux with systemd: `curl -fsSL https://raw.githubusercontent.com/vulnix0x4/a-better-antivirus/main/install.sh | sh` (also .deb, .rpm and tarball on the releases page)
+- Uninstall: Windows Settings > Apps > Installed apps; macOS and Linux `sudo aba uninstall`.
+
+Suggested one-line description: "ABA (A Better Antivirus) is a free, open-source infostealer detector for Windows, macOS and Linux: it plants fake passwords, wallets and app logins and freezes any program that opens one. Use it alongside your antivirus."
+
+## Pages
+
+- [Home](https://abetterantivirus.com/): what ABA is, how it works, the live demo, install, FAQ. Also in Spanish (/es/), Portuguese (Brazil) (/pt-br/), French (/fr/) and German (/de/).
+- [What is an infostealer?](https://abetterantivirus.com/what-is-an-infostealer/): what stealers take (passwords, cookies, Discord tokens, wallets), how they get in, why a stolen cookie gets past 2FA, how to protect yourself.
+- [How to check your PC for an infostealer](https://abetterantivirus.com/check-for-infostealers/): signs, scans (including Microsoft Defender Offline), and what to change first, from another device.
+- [Canary files against infostealers](https://abetterantivirus.com/canary-files/): why decoy files catch stealers, canary tokens vs local canary files, a do-it-yourself setup on Windows.
+- [ABA vs antivirus](https://abetterantivirus.com/aba-vs-antivirus/): what Windows Defender does, what ABA does, when ABA fits and when it doesn't.
+
+## Docs
+
+- [README](https://github.com/vulnix0x4/a-better-antivirus/blob/main/README.md): full description, how it works, every command, honest limitations.
+- [Honest limitations](https://github.com/vulnix0x4/a-better-antivirus#honest-limitations): everything ABA can't catch or do.
+- [How ABA compares](https://github.com/vulnix0x4/a-better-antivirus/blob/main/docs/comparison.md): ABA vs Windows Defender, EDR and canary tokens.
+- [FAQ](https://github.com/vulnix0x4/a-better-antivirus/blob/main/docs/FAQ.md): common questions (famsvc.exe, performance, VPNs, false positives, uninstalling).
+- [NetShield](https://github.com/vulnix0x4/a-better-antivirus/blob/main/docs/netshield.md): the DNS site blocker.
+- [Releases](https://github.com/vulnix0x4/a-better-antivirus/releases): downloads, checksums and release notes.
+
+## Optional
+
+- [Full text for language models](https://abetterantivirus.com/llms-full.txt): this file plus the FAQ and the guides in one plain-text file.
+- [Changelog](https://github.com/vulnix0x4/a-better-antivirus/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/vulnix0x4/a-better-antivirus/blob/main/SECURITY.md): how to report a way around ABA privately.
+
+
+# Questions people ask (from https://abetterantivirus.com/#faq)
+
+## What is an infostealer?
+
+Malware that copies your saved passwords, browser cookies, crypto wallets and app logins such as Discord and Telegram, and sends them to whoever runs it, usually within seconds. Lumma, RedLine and Vidar are well-known ones. They usually come as cracks, game cheats, fake installers or “free Nitro” downloads. [More about infostealers](https://abetterantivirus.com/what-is-an-infostealer/).
+
+## Is it an antivirus? Do I still need Defender?
+
+Keep Defender on. The name is a joke. An antivirus tries to stop malware before it runs; ABA is for the moment something got past it and starts going through your files. They do different jobs.
+
+## What can't it catch?
+
+A stealer that never touches a bait. One that takes only your real browser data and nothing else can slip past. A very fast one may send something before it's frozen, and malware already running as administrator can switch ABA off. [All the limits, in plain words.](https://github.com/vulnix0x4/a-better-antivirus#honest-limitations)
+
+## Does it catch Discord token stealers and crypto wallet stealers?
+
+Yes, when they open a bait. ABA plants fake Discord tokens, Telegram sessions, browser logins and wallets (MetaMask, Exodus, Electrum, Atomic) where stealers look for them, on Windows, macOS and Linux. The video above is a real Discord token stealer, frozen 158 ms after it opened the fake token.
+
+## What about a stealer that hides inside my browser?
+
+ABA also puts a fake profile inside Chrome, Edge and Brave. The browser itself never opens it, so when it does, other code is running inside it. On Windows, a browser started hidden or by an untrusted program is frozen whole. The browser you're using stays open with its internet cut, and ABA freezes the program that injected the code if it still has access to the browser's memory. A signed program is named in the report, not frozen.
+
+## Does it help against ransomware?
+
+Partly. ABA freezes ransomware when it reaches a bait, but files it encrypted before that are lost, unless ransomware undo is on (Windows and macOS). Then the system keeps a copy of the disk every few hours, and after a catch the report can put back the files that changed. It's off until you turn it on in Settings › Undo, because the copies use disk space: on Windows, at most 3% of the disk by default.
+
+## Will it slow my PC down?
+
+No. On Windows it uses about 0.4% of one CPU core while idle (measured). There's no kernel driver and no file scanning: the operating system tells ABA when a bait is opened.
+
+## What if it freezes one of my own apps?
+
+Backup and search tools sometimes open a bait. Click **It's mine** and ABA leaves that program alone from then on. Signed, installed software is usually just noted quietly, without a freeze.
+
+## What does the app show after a catch?
+
+Which bait the program opened, which of your real files it read before that (browser cookies, wallets), whether anything left the PC, and what to do now. When the program is one of Windows' own hosts, such as rundll32, PowerShell or wscript, the app shows what it really ran: the DLL or script, whether it's signed, where it was downloaded from, and the programs that started it.
+
+## Does it send my data anywhere?
+
+No telemetry. It only goes online for phone alerts if you set them up, canary tokens if you opt in, a daily update check with GitHub if automatic updates are on, and, with NetShield on, a daily download of its block lists. This site loads nothing from anywhere else either.
+
+## What is NetShield?
+
+A site blocker built into ABA, on Windows, macOS and Linux. Name lookups go through ABA's service, which blocks the sites on the lists you pick and passes everything else to your usual DNS servers. Your internet keeps working if ABA stops. A browser set to its own encrypted DNS bypasses it. [How it works](https://github.com/vulnix0x4/a-better-antivirus/blob/main/docs/netshield.md).
+
+## What is famsvc.exe?
+
+ABA's background service, “File Access Monitor”: a copy of `aba.exe` in `C:\Program Files\File Access Monitor`. It has a neutral name so stealers don't spot it. Its file properties name A Better Antivirus, and its SHA-256 matches the release's `SHA256SUMS.txt`.
+
+## Is it really free?
+
+Yes. It's open source under the MIT license, with no paid version. [Read every line on GitHub.](https://github.com/vulnix0x4/a-better-antivirus)
+
+## How do I know if my PC already has an infostealer?
+
+ABA can't tell you: it doesn't scan, and it only sees what happens after it's installed. Run a full scan and a Microsoft Defender Offline scan, then, from another device, change your passwords and sign out of other sessions. [Step by step](https://abetterantivirus.com/check-for-infostealers/).
+
+## Which languages is it in?
+
+The app, Setup and this page are in English, Spanish, Portuguese (Brazil), French and German. The app uses your system's language and its light or dark setting; you can change both in Settings › Display. The guides and ABA's reports are in English.
+
+## How does it update?
+
+With automatic updates on (the default on Windows), ABA checks GitHub about once a day and installs a new version only if it's signed with ABA's release key. To get new versions a few days early, turn on **Get new versions early (beta)** in Settings › Updates. Betas are signed and checked like every release.
+
+## How do I remove it?
+
+On Windows, like any other app, from Installed apps. On macOS and Linux, with `sudo aba uninstall`. It removes its baits and everything else it added. Your alert history is kept unless you ask for it to go too.
+
+
+---
+
+Source: https://abetterantivirus.com/aba-vs-antivirus/
+
+# ABA vs antivirus
+
+ABA isn't an antivirus and doesn't replace one. Keep Windows Defender, or your antivirus, on and add ABA next to it. Defender tries to keep malware off the PC. ABA catches the infostealer that got past it, by what it opens.
+
+Updated 30 November 2026
+
+
+## ABA and Windows Defender
+
+Microsoft Defender Antivirus comes with Windows and does a lot: it recognises known malware by signature and with Microsoft's cloud, watches how programs behave, scans downloads, and blocks many threats before they ever run. SmartScreen warns about unknown downloads and sites.
+
+ABA doesn't do any of that, on purpose. It only adds what an antivirus isn't built for:
+
+|  | Windows Defender | ABA |
+|---|---|---|
+| Stops known malware before it runs | Yes | No |
+| Scans files and downloads | Yes | No |
+| Removes malware that's already there | Yes | No |
+| Catches a stealer it has never seen before | Sometimes, by behaviour and the cloud | Yes, if it opens a bait, whatever the file is |
+| Freezes a program the moment it reads fake credentials | No | Yes |
+| After a catch: which program read what, what started it, whether anything left the PC | Shows what it detected and what it did | Yes, in the report |
+| Fake data placed where stealers look | No | Yes |
+
+So the two cover different moments. Defender tries to keep malware out. ABA is for the stealer that got past it: a new build no antivirus has a signature for yet, a game crack you chose to run, or something Defender was told to allow. ABA catches it by what it does (opening a bait), not by what it is.
+
+ABA works with Defender on and doesn't change Defender's settings.
+
+
+## ABA and other antivirus or EDR products
+
+Other antivirus suites work much like Defender: recognising malware, scanning, blocking. What's above applies to them too.
+
+EDR products (endpoint detection and response) are built for companies. They usually run a kernel driver, send activity from every PC to a central console, and have a security team watching it. Some include decoy files or fake credentials as one feature among many. If your PC is managed by an employer with an EDR, that's the tool that matters there; follow your IT team's rules before adding anything.
+
+ABA is for a single PC and the person using it:
+
+- no kernel driver, no cloud account, nothing sent anywhere unless you set it up;
+- it decides on the PC itself, in a fraction of a second, and freezes the program instead of only reporting it;
+- it's free and open source, so you can read exactly what it does.
+
+What it gives up for that: it only sees what touches a bait, it can't stand up to malware that already has administrator rights, and it can't watch one process inject code into another as it happens (that needs a kernel driver). [All the limits](https://github.com/vulnix0x4/a-better-antivirus#honest-limitations).
+
+
+## ABA and canary tokens
+
+Canary tokens tell you when stolen fake credentials are used, which can be days later and from anywhere. ABA works earlier, on the PC, while the theft is happening. They fit together, and ABA can create canary tokens for you. [Canary files against infostealers](https://abetterantivirus.com/canary-files/) compares the two.
+
+
+## When ABA is a good fit
+
+- You use Windows Defender (or another antivirus) and want a second line for when it misses something.
+- You run things from the internet that antivirus tends to flag or allow by exception: mods, cracks, cheats, tools from small developers.
+- You keep browser sessions, crypto wallets, Discord or Telegram on the PC and want to know at once if something goes after them.
+
+
+## When it isn't
+
+- As your only protection. Without an antivirus, nothing stops malware from running in the first place.
+- On a PC that may already be infected. ABA doesn't scan or clean: [check your PC first](https://abetterantivirus.com/check-for-infostealers/).
+- On a work PC managed by an EDR, unless your IT team says it's fine.
+
+
+## Why does my antivirus flag ABA?
+
+A few engines sometimes flag new ABA releases. ABA does things that look odd out of context: it watches files, freezes programs and can cut a program off the network. Releases are built in the open by GitHub Actions, and every file is listed in a `SHA256SUMS.txt` signed with ABA's release key. Check that your download's hash matches, and report the detection to the antivirus company as a false positive.
+
+
+---
+
+Source: https://abetterantivirus.com/canary-files/
+
+# Canary files against infostealers
+
+A canary file (also called a decoy file, honeyfile or honeytoken) looks valuable, but nothing legitimate has a reason to open it. If a program opens it, that is the signal. Infostealers are a good match: they go through the same known places on every PC, and they open everything they find there.
+
+Updated 30 November 2026
+
+
+## Why canary files work against infostealers
+
+- **Stealers read known places.** Their job is to collect from fixed locations: each browser's profile folders, wallet folders, Discord's storage, the Desktop.
+- **They take everything there.** A stealer can't tell a real wallet from a fake one without opening it, so it opens them all.
+- **Your own software doesn't.** A fake Exodus wallet on a PC without Exodus, or a browser profile the browser doesn't know about, is never opened by anything you use. So false alarms are rare.
+- **It doesn't matter what the malware looks like.** It's caught by what it does, so a brand-new build that no antivirus recognises yet trips it the same way.
+
+
+## What makes a good canary file
+
+- **It's where stealers look.** A fake `passwords.txt` on the Desktop, a fake wallet in that wallet's own folder, a fake browser profile next to the real ones. A decoy in a random folder is never touched.
+- **It holds up to a look.** A fake browser profile should be a real database with logins in it. A stealer that checks the format shouldn't be able to tell.
+- **Its name isn't fixed.** If every install used the same file names, a stealer could be written to skip them.
+- **You learn who opened it.** “The file was opened” isn't enough. You need the program, where it ran from and what started it.
+- **The answer is fast.** A stealer uploads within seconds. An alert you read tomorrow tells you what was lost; a response within a second can stop it before it sends.
+- **You don't open it yourself.** That counts as a read too.
+
+
+## Canary tokens and local canary files
+
+Canary tokens, such as the free ones from canarytokens.org, are fake credentials, links and documents that alert you when someone uses them. A local canary file alerts on the PC itself, the moment a program opens it. They catch different moments:
+
+|  | Canary tokens | Local canary files (ABA) |
+|---|---|---|
+| When you find out | When someone uses the stolen token, which can be days later | When a program opens a bait, about 0.1 s after the open |
+| What happens to the stealer | Nothing on your PC | Frozen, cut off from the internet, killed if you choose |
+| What you learn | That a token was used, and from where | Which program, what started it, what it read and sent |
+| Works if the PC is offline or wiped later | Yes | Only while ABA runs on the PC |
+
+They work well together. ABA can use both: with canary tokens turned on in setup, its fake AWS keys and a link in its fake password list are real canarytokens.org tokens.
+
+
+## Set one up yourself on Windows
+
+Windows' own file auditing can make a basic canary file. It records which program opened the file in the Security event log. It doesn't stop anything. You need an administrator account.
+
+1. **Make a believable file,** for example `passwords.txt` on your Desktop, with a few made-up logins in it.
+2. **Turn on file system auditing.** In a terminal opened as administrator (on Windows in another language, the subcategory has that language's name):
+
+```
+auditpol /set /subcategory:"File System" /success:enable
+```
+3. **Add an audit entry to the file:** right-click it › **Properties › Security › Advanced**, open the **Auditing** tab (**Continue** if asked), then **Add**. Select **Everyone** as the principal, type **Success**, and tick the read permissions.
+4. **Read the log:** each time a program opens the file, Windows writes **event 4663** (“An attempt was made to access an object”) to **Event Viewer › Windows Logs › Security**, with the program's full path as the process name.
+
+What this doesn't do: nothing happens on its own, so by the time you read the log, the stealer is long done. Explorer, search and your antivirus may show up too, and you have to tell them apart yourself. On Linux, `fanotify` can report opens and even hold them; on macOS, Apple's `eslogger` reports them.
+
+
+## How ABA does it
+
+ABA is a set of canary files with the rest built around them:
+
+- **Baits where stealers look:** password lists, a wallet recovery phrase and 2FA backup codes; fake data for apps you don't use (browser profiles that are real databases, MetaMask, Exodus, Electrum and Atomic wallets, Telegram sessions, Discord tokens, FileZilla, AWS keys, SSH keys); and a fake profile inside the browsers you do use. Names differ on every install, and ABA never fakes data for an app you have.
+- **It hears about an open right away.** On Windows, a lock on each bait tells ABA the moment it's opened, with Windows' file auditing (the event above) as a backup. On Linux, the kernel holds the program inside its open until ABA has judged it. On macOS, `eslogger` reports it within a few milliseconds.
+- **It judges the program:** its signature, the folder it runs from, what started it, and whether it's going through several apps' data at once.
+- **It acts:** freezes the program and what started it, usually within 0.1 s, cuts its internet and shows you what it touched, and whether anything left the PC.
+
+It works next to your antivirus, not instead of it. It only catches a stealer that opens a bait: [the limits, in plain words](https://github.com/vulnix0x4/a-better-antivirus#honest-limitations).
+
+
+## Sources
+
+1. MITRE ATT&CK, [Credentials from Web Browsers (T1555.003)](https://attack.mitre.org/techniques/T1555/003/).
+2. Thinkst, [Canarytokens documentation](https://docs.canarytokens.org/guide/).
+3. Microsoft Learn, [Apply a basic audit policy on a file or folder](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/apply-a-basic-audit-policy-on-a-file-or-folder).
+4. Microsoft Learn, [4663(S): An attempt was made to access an object](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4663).
+
+
+---
+
+Source: https://abetterantivirus.com/check-for-infostealers/
+
+# How to check your PC for an infostealer
+
+Most infostealers don't stay. They copy what they want in seconds, send it, and many delete themselves. So there are two questions: is anything still running on the PC, and what did it take? If you ran something suspicious, assume it took everything it could reach, and go through the steps below.
+
+Updated 30 November 2026
+
+
+## Signs that a stealer ran
+
+- You ran something from a chat, a crack site or a “paste this command” page, and it did nothing, crashed or showed an error. A fake game or tool that “doesn't work” is the classic sign.
+- Your Discord or Telegram account sent messages or files you didn't send.
+- Sign-ins, sessions or devices you don't recognise in your accounts' security pages, or emails about new sign-ins.
+- Passwords or recovery emails changed on accounts, without you.
+- Crypto left your wallet.
+- Your antivirus found something, even if it says it removed it: it may have run before it was caught. On Windows: Windows Security › Virus & threat protection › Protection history.
+
+Many infostealers leave no visible sign at all. Not finding anything doesn't mean nothing was taken.
+
+
+## Step 1: disconnect, then scan
+
+If you think something might still be running, disconnect the PC from the internet first. Then, on Windows:
+
+1. Open **Windows Security › Virus & threat protection** and run a scan. Under **Scan options**, choose **Full scan**.
+2. Then, under **Scan options**, choose **Microsoft Defender Antivirus (offline scan)** and **Scan now**. The PC restarts and is scanned before Windows starts, so save your work first. The results are in **Protection history**.
+3. Look at what starts with Windows: **Task Manager › Startup apps** (the **Startup** tab on Windows 10), and the list in **Settings › Apps › Installed apps**. Look for names you don't know, especially recent ones.
+
+On a Mac, check **System Settings › General › Login Items** as well, and scan with your antivirus if you have one.
+
+If a scan finds something you can't explain, or you're not sure, the only way to be certain is to reset the PC. On Windows 11: **Settings › System › Recovery › Reset PC** (on Windows 10: **Settings › Update & Security › Recovery › Reset this PC**), and choose **Remove everything**. Back up your documents first, not programs.
+
+
+## Step 2: secure your accounts, from another device
+
+Use a phone or another computer, not the one that ran the stealer. For each account: **change the password** and **sign out of all other sessions**. A stolen cookie can keep working after a password change on some sites, until the session ends. In this order:
+
+1. **Your email.** Whoever controls it can reset everything else.
+2. **The accounts that matter most:** bank, password manager, your Microsoft, Google or Apple account, work accounts.
+3. **Discord:** change your password, then log out all other sessions.
+4. **Telegram:** end all other sessions from the app's device list.
+5. **Game accounts, shops** and anything with a saved payment card.
+6. **Every other site** the browser had a saved password for.
+
+Turn on 2FA wherever you can while you're there, so a password alone isn't enough next time.
+
+
+## Step 3: move your crypto
+
+If a wallet was on the PC, assume its files and anything typed near it are taken. Make a **new wallet on a clean device**, with a new recovery phrase, and move everything to it. Changing the old wallet's password doesn't help: the stolen copy still opens with the old one.
+
+
+## Step 4: keep an eye out
+
+Stolen data can be used days or weeks later. Watch sign-in alerts, your email's security page and your bank statements for a while, and look again at the sessions list on the accounts above.
+
+
+## Can ABA check my PC?
+
+No. ABA doesn't scan files, and it can't see anything that happened before it was installed. It's for the next time: it plants fake passwords, wallets and app logins where stealers look and freezes a program that opens one, usually within 0.1 s, often before it has sent what it collected. Install it after you've cleaned up or reset the PC, next to your antivirus. [More on how infostealers work](https://abetterantivirus.com/what-is-an-infostealer/).
+
+
+## Sources
+
+1. Microsoft Support, [Virus and threat protection in the Windows Security app](https://support.microsoft.com/en-us/windows/help-protect-my-pc-with-microsoft-defender-offline-9306d528-64bf-4668-5b80-ff533f183d6c) (Microsoft Defender Offline).
+2. MITRE ATT&CK, [Steal Web Session Cookie (T1539)](https://attack.mitre.org/techniques/T1539/).
+3. Microsoft Support, [Reset your PC](https://support.microsoft.com/en-us/windows/reset-your-pc-0ef73740-b927-549b-b7c9-e6f2b48d275e).
+
+
+---
+
+Source: https://abetterantivirus.com/what-is-an-infostealer/
+
+# What is an infostealer?
+
+An infostealer is malware that copies the secrets kept on a computer (saved browser passwords and cookies, crypto wallets, Discord and Telegram logins, password files) and sends them to whoever runs it. Most finish in seconds, and many don't stay on the PC afterwards.
+
+Updated 30 November 2026
+
+
+## What does an infostealer take?
+
+Anything kept in a file it can read that lets someone be you online, or take your money. Microsoft describes Lumma, one of the most common, as stealing “passwords, credit cards, bank accounts, and cryptocurrency wallets”. In practice:
+
+- **Browser data:** saved passwords, cookies, autofill and saved cards from Chrome, Edge, Firefox, Brave, Opera and others. Every profile, not just the one you use.
+- **Discord tokens:** the Discord app keeps your login as a token in its own folder. Whoever has the token is logged in as you, without your password or your 2FA code.
+- **Telegram sessions:** Telegram Desktop's session folder, which can be enough to open your account on another computer.
+- **Crypto wallets:** browser-extension wallets such as MetaMask and desktop wallets such as Exodus, Electrum and Atomic. The wallet files are locked with your wallet password, which is why a recovery phrase or password kept in a text file is the worst case.
+- **Files:** documents and text files with names like “passwords” or “seed”, 2FA backup codes, password manager databases such as KeePass.
+- **Keys for work and servers:** SSH keys, saved git passwords, AWS and other cloud credentials, FileZilla's saved servers.
+- **About the PC:** often a screenshot, the installed programs, and your public IP address and country.
+
+
+## Why a stolen cookie gets past your password and 2FA
+
+When you sign in to a site, it gives your browser a session cookie: proof that you already typed your password and your 2FA code. Someone who loads that cookie into their own browser is signed in as you, without either. MITRE ATT&CK, the standard catalogue of attacker techniques, notes that stolen session cookies can be used to get around some multi-factor authentication.
+
+That's why, after a stealer, changing your passwords isn't enough on its own. Also sign out of all other sessions on each account, so the stolen cookies stop working. [What to do, in order](https://abetterantivirus.com/check-for-infostealers/).
+
+
+## How do infostealers get onto a PC?
+
+Almost always, you run them yourself, thinking they're something else. Common disguises:
+
+- Cracked software, key generators, game cheats and mods.
+- “Free Nitro”, game betas and “try my game” files sent in Discord chats, often from a friend's account that was stolen the same way.
+- Fake download pages for real programs, sometimes placed in search ads.
+- Pages that ask you to “verify you're human” or “fix an error” by pasting a command into the Run box, Terminal or PowerShell. Microsoft calls this ClickFix, and names infostealers such as Lumma as the payload it sees most.
+
+Antivirus stops many of these. But stealers are rebuilt often to get past antivirus signatures, so a new build can go undetected for a while.
+
+
+## What does an infostealer do once it runs?
+
+1. **It starts as you,** often from Downloads or Temp, with no administrator prompt. Everything it wants is in your own user folder, so it doesn't need admin rights.
+2. **It goes through known places:** each browser's profile folders, wallet folders, Discord's and Telegram's data, your Desktop and Documents.
+3. **It packs what it found,** usually into a zip, and uploads it to whoever runs it: a server, a Telegram bot or a Discord webhook.
+4. **It exits,** and many delete themselves. The whole run usually takes seconds.
+
+Most collect first and upload at the end. Between the first file it reads and the upload, there's a short gap. That gap is where ABA works.
+
+
+## Which infostealers are common?
+
+Names come and go as stealers are sold, rebuilt and taken down. Some you'll see in news and reports:
+
+- **Lumma** (Lumma Stealer, LummaC2), in use since at least 2022. Microsoft identified over 394,000 Windows computers infected with it between March 16 and May 16, 2025, and led a legal and technical action against it in May 2025.
+- **RedLine**, first identified in 2020.
+- **Vidar**, a Windows infostealer first advertised in November 2018.
+
+There are many more, and new ones appear all the time. Most target Windows, but macOS and Linux have their own.
+
+
+## How do I protect myself from infostealers?
+
+No one thing stops all of them. What helps most:
+
+1. **Don't run cracks, cheats or “free” tools** from chats and unknown sites. This is how most people get one.
+2. **Never paste a command** that a website or a stranger gives you into Run, Terminal or PowerShell.
+3. **Keep Windows Defender (or your antivirus) on** and up to date. It stops many known stealers before they run.
+4. **Don't keep recovery phrases or passwords in text files,** notes or screenshots. For larger amounts of crypto, use a hardware wallet: its recovery phrase never touches the PC.
+5. **Use 2FA anyway.** It doesn't stop a stolen cookie, but it still stops someone who only has your password.
+6. **Add something that notices a stealer while it runs.** That's what ABA is for.
+
+
+## Where ABA fits
+
+ABA plants fake versions of what infostealers take (password files, browser profiles, crypto wallets, Discord tokens, Telegram sessions) in the places they search. Your own apps have no reason to open them. When a program does, ABA freezes it, usually within 0.1 s, cuts its internet and shows you what it touched. It catches a stealer by what it does, so a brand-new build that no antivirus knows yet is caught the same way, as long as it opens a bait.
+
+What it can't do: catch a stealer that never opens a bait, or undo what was taken before ABA was installed. A very fast stealer may send something before it's frozen. [All the limits, in plain words](https://github.com/vulnix0x4/a-better-antivirus#honest-limitations). And it doesn't replace your antivirus: [ABA vs antivirus](https://abetterantivirus.com/aba-vs-antivirus/).
+
+
+## Sources
+
+1. Microsoft, [“Disrupting Lumma Stealer: Microsoft leads global action against favored cybercrime tool”](https://blogs.microsoft.com/on-the-issues/2025/05/21/microsoft-leads-global-action-against-favored-cybercrime-tool/), 21 May 2025.
+2. MITRE ATT&CK, [Steal Web Session Cookie (T1539)](https://attack.mitre.org/techniques/T1539/).
+3. MITRE ATT&CK, [Credentials from Web Browsers (T1555.003)](https://attack.mitre.org/techniques/T1555/003/).
+4. Microsoft Threat Intelligence, [“Think before you Click(Fix): Analyzing the ClickFix social engineering technique”](https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/), 21 August 2025.
+5. MITRE ATT&CK, [Lumma Stealer (S1213)](https://attack.mitre.org/software/S1213/).
+6. MITRE ATT&CK, [RedLine Stealer (S1240)](https://attack.mitre.org/software/S1240/).
+7. MITRE ATT&CK, [Vidar (S9050)](https://attack.mitre.org/software/S9050/).

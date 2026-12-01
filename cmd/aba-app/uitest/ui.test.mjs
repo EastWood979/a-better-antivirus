@@ -549,11 +549,11 @@ test('icons sit inside their plates; panels stay inside the window at any size',
           const a = t.getBoundingClientRect(), b = c.getBoundingClientRect();
           if (b.left < a.left - .6 || b.top < a.top - .6 || b.right > a.right + .6 || b.bottom > a.bottom + .6) out.push('icon outside its plate: ' + t.className);
         }
-        for (const p of document.querySelectorAll('.screen.on .panel:not(.tilt), .screen.on h1, .screen.on .btn, #rail, #wc')) {
+        for (const p of document.querySelectorAll('.screen.on .panel, .screen.on h1, .screen.on .btn, #rail, #wc')) {
           if (!p.offsetParent) continue; const r = p.getBoundingClientRect();
           if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) out.push(`outside the window: ${p.className || p.tagName} ${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}`);
         }
-        const P = [...document.querySelectorAll('.screen.on .panel:not(.tilt):not(.testcard)')].filter(p => p.offsetParent && !p.parentElement.closest('.panel')).map(p => [p, p.getBoundingClientRect()]);
+        const P = [...document.querySelectorAll('.screen.on .panel:not(.testcard)')].filter(p => p.offsetParent && !p.parentElement.closest('.panel')).map(p => [p, p.getBoundingClientRect()]);
         for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { // panels don't lie on each other
           const a = P[i][1], b = P[j][1]; const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
           if (ox > 4 && oy > 4) out.push(`overlap: ${P[i][0].className} / ${P[j][0].className}`);

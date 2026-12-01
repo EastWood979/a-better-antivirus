@@ -2,20 +2,33 @@
 #
 # The Content-Security-Policy lists exactly what the pages load: their own
 # stylesheet, scripts, font, images and video, and nothing from anywhere else.
-# There are no inline scripts or styles, so neither needs 'unsafe-inline'. The
-# page makes no network requests from script (connect-src 'none'). Anything
-# hosted elsewhere is blocked until it is added here, which is the point: ABA
+# There are no inline scripts or styles, so neither needs 'unsafe-inline' (the
+# structured data in <script type="application/ld+json"> is data, never run).
+# The page's own scripts make no network requests. Scripts may only reach this
+# site (connect-src 'self', not 'none') so that checkers that run inside the
+# page, such as Lighthouse, can read robots.txt and llms.txt. Anything hosted
+# elsewhere is blocked until it is added here, which is the point: ABA
 # promises no telemetry and the site keeps to it.
+#
+# The live demo (app/, the real app's page on made-up data) is shown in a
+# frame on the home page, so frames from this site are allowed (frame-src and
+# frame-ancestors 'self', X-Frame-Options SAMEORIGIN) and nothing else may
+# frame it.
 
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
+  X-Frame-Options: SAMEORIGIN
   Referrer-Policy: no-referrer
   Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
+
+# Plain text for people and language models (llms.txt, llms-full.txt) and
+# robots.txt: say they're UTF-8.
+/*.txt
+  Content-Type: text/plain; charset=utf-8
 
 # These only change when they're replaced by hand.
 /media/*
