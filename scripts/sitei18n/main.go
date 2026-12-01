@@ -231,6 +231,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	// The English pages first, so the translations are made from stamped ones.
+	if err := Stamp(root); err != nil {
+		return err
+	}
 	pages, err := All(root)
 	if err != nil {
 		return err
@@ -239,6 +243,9 @@ func run() error {
 		if err := write(root, filepath.Join("site", dir, "index.html"), page); err != nil {
 			return err
 		}
+	}
+	if err := Stamp(root); err != nil {
+		return err
 	}
 	all, err := Pages(root, pages)
 	if err != nil {

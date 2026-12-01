@@ -1,38 +1,38 @@
 {
  "aba-vs-antivirus/index.html": {
-  "sha256": "bea11eb0b3d9fd1ab0d0514fa678bff42438635cb08bea82e9c5295ddf2e29aa",
-  "date": "2026-11-30"
+  "sha256": "1c239fe7f0446b5647cd61a8562246bea22dc154a32a56e1155495f03ef4a309",
+  "date": "2026-12-01"
  },
  "canary-files/index.html": {
-  "sha256": "8050aecd69c9acd81a8aca16cbe39523a8dc6883074b75640aba331aeee48a54",
-  "date": "2026-11-30"
+  "sha256": "8a2f5e4b26b793c945220e01774552de9c54f850f2985811398c00cbc559d6b7",
+  "date": "2026-12-01"
  },
  "check-for-infostealers/index.html": {
-  "sha256": "343632b63e3afae109f88bf2b67ab4b773affad2d4dc5394001c46420ad748be",
-  "date": "2026-11-30"
+  "sha256": "c764fe46840423551c73902125133ce3c5a2795f003899c30c1ba445a398ae5e",
+  "date": "2026-12-01"
  },
  "de/index.html": {
-  "sha256": "8edea6291c352c2c4b623598fef38628b0577549770913ef3d61274b4209a299",
-  "date": "2026-11-30"
+  "sha256": "73e0f1575fc9e4221617d6e240dd739b7761d30b6b81bdbc2986d408c4d281c8",
+  "date": "2026-12-01"
  },
  "es/index.html": {
-  "sha256": "7f316e673f2689a55a53805598046fac3b2a90426044108819bd0b1bdc51e862",
-  "date": "2026-11-30"
+  "sha256": "481ff42c3723f868a219697ce3942fb17e2179f48c9b0240c92dc0729c712277",
+  "date": "2026-12-01"
  },
  "fr/index.html": {
-  "sha256": "fff3acb9e67c59d7e56cd3bd6c5811fc9cd0af405c0b2f87b4e05c2519c6ba1b",
-  "date": "2026-11-30"
+  "sha256": "9a4d24cf59a9af4a8a3daf7d8014dd0d60acf9c3581a819b283c14d773db5c22",
+  "date": "2026-12-01"
  },
  "index.html": {
-  "sha256": "718758eeeb1a4df277542e65277e5a3c19bc9fffb01adacd7833346cb12066ee",
-  "date": "2026-11-30"
+  "sha256": "25af2cc066d8351495abea1e9e4bf639cd4283e2ad8cef8ac9bc6ef0a1d7cc3d",
+  "date": "2026-12-01"
  },
  "pt-br/index.html": {
-  "sha256": "ac340b5f710e3ecd73e428552d7bbca5e8c273e46cbb248b5d84174b364183fc",
-  "date": "2026-11-30"
+  "sha256": "80782eddbff263a9b88d61fa456650a4c8321d30c0770dd6451e044fc883f8e4",
+  "date": "2026-12-01"
  },
  "what-is-an-infostealer/index.html": {
-  "sha256": "c619dc6b245b50537287d2c4410ef850d9230cc1d05961b25220b758a3d8d170",
-  "date": "2026-11-30"
+  "sha256": "404ec53b7b03f3507438da320a50f768c58b6b2131a325dcb7b3691adffbe363",
+  "date": "2026-12-01"
  }
 }
