@@ -159,8 +159,9 @@ Longer guides on the website: [What is an infostealer?](https://abetterantivirus
   | Signed program in a user folder running an **unsigned DLL from its own folder** (sideloading) | **critical** |
   | PowerShell, cmd, mshta, rundll32, wscript, Windows tools that copy or upload a file for you (certutil, extrac32, certreq, scp…), and tools stealers hide in (RegAsm, AppLaunch, vbc, MSBuild, more.com…) | **critical** |
   | Java, Python, Node… running a script or `.jar` from your Desktop, Downloads or Temp (a "game" you double-clicked) | **critical** |
+  | Java, Python, Node… started by an **unsigned program in your folders** (a fake game, movie app or tool in AppData that brings its own Java), directly or through cmd/PowerShell. That program and its other copies are frozen too | **critical** |
   | The genuine browser opening the **fake profile inside it** (Windows): code is running inside it. Started suspended, hidden, with no window, or by an untrusted program: frozen whole, with what started it. The browser you're using: left running, its internet cut, and the untrusted program holding a way into its memory frozen | **critical** |
-  | Signed app in a user folder, scripting runtimes (Python, Node, Java), other Windows programs in your session, network share reads | **warn** |
+  | Signed app in a user folder, scripting runtimes (Python, Node, Java) you start yourself (a terminal, an editor, Explorer, a signed launcher, pip's and uv's tool launchers), other Windows programs in your session, network share reads | **warn** |
   | Signed, installed software (Program Files), Windows services, the preview pane | **info**: noted quietly, no popup |
   | Defender, Windows Search, your trust rules | ignored |
 

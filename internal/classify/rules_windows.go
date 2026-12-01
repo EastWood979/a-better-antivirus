@@ -12,6 +12,7 @@ import (
 
 	"github.com/vulnix0x4/a-better-antivirus/internal/config"
 	"github.com/vulnix0x4/a-better-antivirus/internal/paths"
+	"github.com/vulnix0x4/a-better-antivirus/internal/procinfo"
 	"github.com/vulnix0x4/a-better-antivirus/internal/provenance"
 	"github.com/vulnix0x4/a-better-antivirus/internal/sysenv"
 )
@@ -349,3 +350,209 @@ func (c *Classifier) SystemModule(path string) bool {
 // toolName is the name a program goes by for what kind of program it is
 // (see rules_linux.go): its file's own here.
 func toolName(name string) string { return name }
+
+// A signed scripting runtime (javaw.exe, python.exe, node.exe…) reading a
+// bait says nothing by itself: the program is the script it runs. When that
+// script isn't where downloads land (see DroppedScript), what started the
+// runtime may still give it away. Stealers dressed up as games, movie apps
+// and tools install themselves per user, unsigned, into AppData, bring a
+// signed Java or Python with them, and have it run their code (issue #101:
+// HappnMovie.exe in AppData\Local\Programs starting a bundled javaw.exe on
+// a jar in AppData\Local\java). The people who run Java, Python or Node
+// themselves start them from a terminal, an editor, Explorer or a signed
+// launcher (Minecraft's, an IDE's), or from Program Files.
+
+// goBetweens are Windows' own consoles and shells that pass a start on (a
+// batch file, a one-line command): what started them is what started the
+// runtime. Only the real ones, where only administrators can put them: a
+// copy elsewhere is a launcher like any other.
+var goBetweens = set("cmd.exe", "conhost.exe", "powershell.exe", "pwsh.exe")
+
+// shimDirs are where package managers and developer shells keep small
+// stand-in programs that only start the real runtime or tool (Scoop's and
+// Chocolatey's shims, Volta's and mise's, the bash and sh of Git for Windows
+// and MSYS2): unsigned and in your own folders, but go-betweens, not
+// launchers.
+var shimDirs = []string{
+	`\scoop\shims\`, `\chocolatey\bin\`, `\volta\bin\`, `\mise\shims\`,
+	`\git\usr\bin\`, `\git\bin\`, `\msys64\usr\bin\`, `\cygwin64\bin\`, `\cygwin\bin\`,
+}
+
+// pythons are the runtimes that pip's and uv's script launchers start.
+var pythons = set("python.exe", "pythonw.exe")
+
+// maxGoBetweens caps how many go-betweens are looked through.
+const maxGoBetweens = 4
+
+// byLauncher judges a validly signed runtime by the program that started it
+// (its launcher: the first one up its chain that isn't a go-between): one
+// with no valid signature in a folder you can write to makes the read
+// critical. Anything less clear-cut says nothing (false): the launcher has
+// exited (or its PID was reused), it's signed, it's in Program Files or the
+// Windows folder (only an administrator can have put it there), it's a
+// script launcher pip or uv made, or one of your rules trusts it.
+//
+// A launcher whose signature couldn't be checked in time counts as not
+// signed, as it would reading the bait itself from a folder you can write
+// to (see byLocation): no reason to let it go.
+func (c *Classifier) byLauncher(name string, pid uint32, bait Bait, sigNote string) (Verdict, bool) {
+	if c.Ancestors == nil || c.Verify == nil {
+		return Verdict{}, false
+	}
+	var through []string
+	runtimePIDs := []uint32{pid} // the runtimes on the way, for script launchers
+	for _, a := range c.Ancestors(pid) {
+		if a.Image == "" || !strings.Contains(a.Image, `\`) {
+			return Verdict{}, false // can't see it
+		}
+		n := strings.ToLower(filepath.Base(a.Image))
+		loc := c.Env.locate(a.Image, a.PID)
+		var sig *provenance.Result
+		between := false
+		switch {
+		case goBetweens[n] && (loc == locSystem || loc == locProgramFiles):
+			between = true
+		case c.shim(a.Image):
+			between = true
+		case runtimes[n]:
+			// Another runtime handing on (py.exe to python.exe, a venv's
+			// python.exe to the one it was made from, java.exe to javaw.exe):
+			// a go-between if it's signed itself, the launcher if not.
+			s := c.Verify(a.Image)
+			sig = &s
+			between = s.Valid
+			if between {
+				runtimePIDs = append(runtimePIDs, a.PID)
+			}
+		}
+		if between {
+			if len(through) == maxGoBetweens {
+				return Verdict{}, false
+			}
+			through = append(through, n)
+			continue
+		}
+		return c.judgeLauncher(name, a, loc, sig, through, runtimePIDs, bait, sigNote)
+	}
+	return Verdict{}, false // started by something that has exited, or by nothing ABA can see
+}
+
+func (c *Classifier) judgeLauncher(name string, a procinfo.Ancestor, loc location, sig *provenance.Result, through []string, runtimePIDs []uint32, bait Bait, sigNote string) (Verdict, bool) {
+	if loc != locUserWritable {
+		return Verdict{}, false
+	}
+	if c.scriptLauncher(a.Image, runtimePIDs) {
+		return Verdict{}, false
+	}
+	if sig == nil {
+		s := c.Verify(a.Image)
+		sig = &s
+	}
+	if sig.Valid {
+		return Verdict{}, false
+	}
+	for _, r := range c.Ignore {
+		if c.ruleMatches(r, a.Image, a.PID, bait.ID, sig.Signer, true) {
+			return Verdict{}, false // you trust the program that started it
+		}
+	}
+	what := "an unsigned program"
+	switch {
+	case sig.Signed:
+		what = "a program whose signature doesn't check out"
+	case sig.Unknown:
+		what = "a program whose signature ABA couldn't check in time"
+	}
+	by := filepath.Base(a.Image)
+	if len(through) > 0 {
+		by += " (through " + strings.Join(through, ", ") + ")"
+	}
+	return Verdict{Tier: config.TierCritical, Reasons: []string{
+		name + " was started by " + by + ", " + what + " in " + userFolder(a.Image) + " (" + shortDir(a.Image) + "): typical of stealers disguised as games, movie apps and tools",
+		sigNote, filepath.Base(a.Image) + ": " + sig.String()}}, true
+}
+
+// shim reports whether image is one of the stand-ins in shimDirs.
+func (c *Classifier) shim(image string) bool {
+	p := strings.ToLower(image)
+	for _, d := range shimDirs {
+		if strings.Contains(p, d) {
+			return true
+		}
+	}
+	return false
+}
+
+// scriptLauncher reports whether launcher is a script launcher that pip,
+// pipx or uv made for a Python tool (black.exe, jupyter.exe in a Scripts
+// folder): an unsigned program in your folders whose only job is to start
+// Python on the script inside it, so Python is told to run the launcher's
+// own file. (Or, for older setuptools launchers, the <name>-script.py next
+// to it.)
+func (c *Classifier) scriptLauncher(launcher string, runtimePIDs []uint32) bool {
+	if c.CommandLine == nil {
+		return false
+	}
+	stem := strings.TrimSuffix(strings.ToLower(filepath.Base(launcher)), ".exe")
+	for _, pid := range runtimePIDs {
+		args := SplitCommandLine(c.CommandLine(pid))
+		if len(args) == 0 || !pythons[strings.ToLower(filepath.Base(args[0]))] {
+			continue
+		}
+		script := pythonScript(args[1:])
+		if script == "" {
+			continue
+		}
+		if paths.Same(script, launcher) {
+			return true
+		}
+		b := strings.ToLower(filepath.Base(script))
+		if paths.Same(filepath.Dir(script), filepath.Dir(launcher)) && (b == stem+"-script.py" || b == stem+"-script.pyw") {
+			return true
+		}
+	}
+	return false
+}
+
+// pythonScript is the script a Python command line runs ("" for -c or -m).
+func pythonScript(args []string) string {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "-c" || a == "-m" || strings.HasPrefix(a, "-c") || strings.HasPrefix(a, "-m"):
+			return ""
+		case a == "-X" || a == "-W" || a == "--check-hash-based-pycs":
+			i++ // takes the next argument
+		case a == "-" || a == "--":
+			if a == "--" && i+1 < len(args) {
+				return args[i+1]
+			}
+			return ""
+		case strings.HasPrefix(a, "-"):
+		default:
+			return a
+		}
+	}
+	return ""
+}
+
+// userFolder names the kind of folder you can write to that path is in,
+// for a sentence ("your AppData folder").
+func userFolder(path string) string {
+	p := strings.ToLower(path)
+	switch {
+	case strings.Contains(p, `\appdata\local\temp\`) || strings.Contains(p, `\windows\temp\`):
+		return "your Temp folder"
+	case strings.Contains(p, `\downloads\`):
+		return "your Downloads folder"
+	case strings.Contains(p, `\desktop\`):
+		return "your Desktop"
+	case strings.Contains(p, `\appdata\`):
+		return "your AppData folder"
+	case strings.Contains(p, `\programdata\`):
+		return "the ProgramData folder (anyone can write there)"
+	case strings.Contains(p, `\users\`):
+		return "your user folder"
+	}
+	return "a folder you can write to"
+}

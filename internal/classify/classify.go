@@ -20,6 +20,7 @@ import (
 
 	"github.com/vulnix0x4/a-better-antivirus/internal/config"
 	"github.com/vulnix0x4/a-better-antivirus/internal/paths"
+	"github.com/vulnix0x4/a-better-antivirus/internal/procinfo"
 	"github.com/vulnix0x4/a-better-antivirus/internal/provenance"
 )
 
@@ -105,6 +106,14 @@ type Classifier struct {
 	Hash        func(image string) string
 	CommandLine func(pid uint32) string
 	UserSession func(pid uint32) bool
+	// Ancestors lists the processes that started pid, parent first, and
+	// only ones still running (none past a parent that has exited, or
+	// whose PID now belongs to another process). Verify checks a file's
+	// signature (bounded and cached by the caller). Together they say who
+	// started a signed scripting runtime (see byLauncher). Either nil: not
+	// looked at.
+	Ancestors func(pid uint32) []procinfo.Ancestor
+	Verify    func(image string) provenance.Result
 }
 
 // SweepExempt reports whether a reader may go through many apps' baits:
@@ -328,6 +337,11 @@ func (c *Classifier) decide(image string, pid uint32, bait Bait, sig *provenance
 					return Verdict{Tier: config.TierCritical, Reasons: []string{
 						name + " is running " + filepath.Base(script) + " from your " + where + ": typical of stealers disguised as games, cheats and tools", sigNote}}
 				}
+			}
+			// Its script kept elsewhere (AppData, where npm and pip tools
+			// live too): what started it may say more.
+			if v, ok := c.byLauncher(name, pid, bait, sigNote); ok {
+				return v
 			}
 			return Verdict{Tier: config.TierWarn, Reasons: []string{name + " is a scripting runtime: some script read the bait", sigNote}}
 		}

@@ -293,7 +293,8 @@ func (e *Engine) Configure(cfg *config.Config, st *config.State) {
 	defer e.mu.Unlock()
 	e.cfg = cfg
 	e.classifier = &classify.Classifier{Env: classify.DefaultEnv(), Ignore: cfg.Ignore,
-		Hash: e.Ops.Hash, CommandLine: e.Ops.CommandLine, UserSession: e.userSession}
+		Hash: e.Ops.Hash, CommandLine: e.Ops.CommandLine, UserSession: e.userSession,
+		Ancestors: e.liveAncestors, Verify: e.Ops.Verify}
 	e.index = baits.Index(st)
 	e.baitNames = map[string]string{}
 	e.baitOwners = map[string]string{}
@@ -1291,6 +1292,7 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 		// Up from the browser's main process, past the browser itself (it
 		// restarts itself to update): its starter by the host policy's rule,
 		// then on by the usual one.
+		var launchers []string
 		for _, anc := range e.Ops.Ancestors(freezeRoot) {
 			if stopHost && anc.PID != host.inst.Starter && sameImage(anc.Image, host.inst.Image) {
 				continue
@@ -1311,6 +1313,20 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 			grow(anc.PID, anc.Image)
 			if cls.UserWritable(anc.Image) && !e.Ops.Verify(anc.Image).Valid {
 				blockToo[anc.Image] = true
+				launchers = append(launchers, anc.Image)
+			}
+		}
+		// Other running copies of an unsigned program in your folders that
+		// started it, as for the reader's own copies below: a fake app that
+		// runs several copies of itself, each with its own Java or Python
+		// doing the stealing (issue #101), would start over from the next.
+		for _, img := range launchers {
+			for _, p := range e.Ops.RunningImage(img) {
+				// (Not one already frozen for an alert of its own: a second
+				// freeze would outlast one unfreeze.)
+				if !hasPID(frozen, p) && !e.isFrozen(p, e.Ops.CreateTime(p)) && e.partOfIt(cls, p, img) {
+					grow(p, img)
+				}
 			}
 		}
 		if !sig.Valid && cls.UserWritable(image) {
@@ -2331,6 +2347,21 @@ func (e *Engine) sweepable(pid uint32) bool {
 	}
 	// Once it has exited its elevation can't be checked; it's judged by what it read.
 	return e.Ops.CreateTime(pid) == 0 || !e.Ops.Elevated(pid)
+}
+
+// liveAncestors are the processes that started pid, parent first, as long
+// as each is still the process it was when the list was made: one that has
+// exited since, its PID perhaps someone else's by now, ends the list (the
+// classifier then knows less, never something about the wrong program).
+func (e *Engine) liveAncestors(pid uint32) []procinfo.Ancestor {
+	var out []procinfo.Ancestor
+	for _, a := range e.Ops.Ancestors(pid) {
+		if a.CreateTime != 0 && e.Ops.CreateTime(a.PID) != a.CreateTime {
+			break
+		}
+		out = append(out, a)
+	}
+	return out
 }
 
 // userSession reports whether pid is an ordinary user's program rather than

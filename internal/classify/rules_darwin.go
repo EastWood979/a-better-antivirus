@@ -837,3 +837,9 @@ func (c *Classifier) SystemModule(path string) bool { return false }
 // toolName is the name a program goes by for what kind of program it is
 // (see rules_linux.go): its file's own here.
 func toolName(name string) string { return name }
+
+// byLauncher judges a signed scripting runtime by what started it on
+// Windows. byOrigin settles every reader here, from its whole chain.
+func (c *Classifier) byLauncher(name string, pid uint32, bait Bait, sigNote string) (Verdict, bool) {
+	return Verdict{}, false
+}

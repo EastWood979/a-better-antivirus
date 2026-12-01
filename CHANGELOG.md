@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+**Java and Python stealers started by an unknown program are frozen (Windows)**
+
+- A fake app installed in your user folders (a "movie app", a game, a tool) that brings its own Java or Python and
+  has it read your browser and wallet data is now frozen the moment it opens a bait, at the default level, together
+  with the fake app and its other copies, and both are cut off from the internet. Before, ABA only told you: the
+  Java or Python it started is a genuine, signed program, and its code sat in AppData, where tools you install with
+  pip or npm live too. What counts now is what started it: an unsigned program in your folders (directly or through
+  cmd or PowerShell) gives it away.
+- Java, Python and Node that you start yourself are judged as before: from a terminal, an editor, Explorer, a signed
+  launcher (Minecraft's, an IDE's), Program Files, a Windows service, or a tool pip or uv installed for you.
+- Thanks to the person who tested ABA against a real stealer and reported it (#101).
+
 ## v0.11.0
 
 **A caught program can't stall or slow its own freeze (Windows)**

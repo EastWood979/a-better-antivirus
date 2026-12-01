@@ -795,3 +795,9 @@ var systemFileManagers = []string{"/usr/bin/nautilus", "/usr/bin/nemo", "/usr/bi
 // SystemModule reports whether a library loaded in a program is the
 // system's own from where it is alone. Only Windows lists them for now.
 func (c *Classifier) SystemModule(path string) bool { return false }
+
+// byLauncher judges a signed scripting runtime by what started it on
+// Windows. byOrigin settles every reader here, from its whole chain.
+func (c *Classifier) byLauncher(name string, pid uint32, bait Bait, sigNote string) (Verdict, bool) {
+	return Verdict{}, false
+}
