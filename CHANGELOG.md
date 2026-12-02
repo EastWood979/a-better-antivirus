@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+**A leaked release key is no longer the end of automatic updates**
+
+- ABA now also trusts a backup release key, made ahead of time and kept offline (never on GitHub). If the main key
+  ever leaked, the next version would be signed with the backup and would tell every PC never to trust the old key
+  again. `scripts/keygen` makes such a key; `scripts/sign` signs with any key ABA trusts, from a file too. How to
+  rotate: docs/release-security.md.
+
+**Release builds are harder to tamper with**
+
+- The Linux release job, which signs `SHA256SUMS-linux.txt` with the release key, now runs in the protected
+  `release` environment, like the Windows and macOS jobs. The release workflow's token gets no permissions by
+  default, each job asks for what it needs, and checkouts don't keep it.
+- Every GitHub Action is pinned to a commit, not a tag that can be moved.
+- Every published file comes with a build provenance attestation: `gh attestation verify <file> --repo
+  vulnix0x4/a-better-antivirus` shows the workflow and commit that built it.
+- A new Security workflow runs govulncheck (Windows, Linux, macOS), CodeQL (Go and the app's JavaScript) and
+  OpenSSF Scorecard. What the maintainer sets up on GitHub for all this to hold: docs/release-security.md.
+
 ## v0.11.2
 
 **Installing on macOS 27 no longer fails over one bait (macOS)**

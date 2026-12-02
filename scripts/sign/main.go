@@ -2,9 +2,12 @@
 //
 //	ABA_SIGNING_KEY=<base64 ed25519 seed> go run ./scripts/sign SHA256SUMS.txt SHA256SUMS.txt.sig
 //
-// It refuses to sign with a key that doesn't match the public key built into
-// ABA, so a wrong or rotated secret fails the release instead of shipping
-// updates nobody can install.
+// It refuses to sign with a key ABA doesn't trust (update.TrustedKeys: the
+// current key or a next key, never a revoked one), so a wrong or revoked
+// secret fails the release instead of shipping updates nobody can install.
+//
+// The seed can also come from a file (ABA_SIGNING_KEY_FILE), for signing
+// on the maintainer's own machine instead of in CI (docs/release-security.md).
 package main
 
 import (
@@ -21,14 +24,26 @@ func main() {
 	if len(os.Args) != 3 {
 		fail("usage: sign <file> <signature-out>")
 	}
-	seed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(os.Getenv("ABA_SIGNING_KEY")))
+	secret := os.Getenv("ABA_SIGNING_KEY")
+	if f := os.Getenv("ABA_SIGNING_KEY_FILE"); f != "" && secret == "" {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			fail(err.Error())
+		}
+		secret = string(b)
+	}
+	seed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(secret))
 	if err != nil || len(seed) != ed25519.SeedSize {
 		fail("ABA_SIGNING_KEY is missing or not a base64 ed25519 seed")
 	}
 	priv := ed25519.NewKeyFromSeed(seed)
-	pub := base64.StdEncoding.EncodeToString(priv.Public().(ed25519.PublicKey))
-	if pub != update.PublicKey {
-		fail("ABA_SIGNING_KEY does not match the public key built into ABA (internal/update)")
+	pub := priv.Public().(ed25519.PublicKey)
+	trusted := false
+	for _, k := range update.TrustedKeys() {
+		trusted = trusted || k.Equal(pub)
+	}
+	if !trusted {
+		fail("ABA_SIGNING_KEY is not a release key built into ABA (internal/update: PublicKey or NextKeys, and not revoked)")
 	}
 	msg, err := os.ReadFile(os.Args[1])
 	if err != nil {

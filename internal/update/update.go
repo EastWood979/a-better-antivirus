@@ -39,6 +39,44 @@ const (
 // signs SHA256SUMS.txt in the release workflow.
 var PublicKey = "VLEZ7MWwcu4LFSYPzA71J9M0WWbqQryOGki0GSvuihU="
 
+// NextKeys are release keys accepted besides PublicKey: the public halves of
+// keys made ahead of time and kept offline, so that ABA can move to one of
+// them if PublicKey is lost or stolen. A version that ships with a next key
+// already trusts releases signed by it; the release that rotates makes that
+// key PublicKey and puts the old one in RevokedKeys (docs/release-security.md).
+// The private half of this one was made 2026-12-02 and is kept offline by
+// the maintainer, never on GitHub.
+var NextKeys = []string{"SC7IC0R0KPMKpJ3WN8sxEIO1RnQYPUrJAtif/8SvdTE="}
+
+// RevokedKeys are release keys that must never be accepted again, even if
+// they're still listed above (a key that leaked). base64, like PublicKey.
+var RevokedKeys []string
+
+// TrustedKeys is every release key a signature may come from: PublicKey and
+// NextKeys, minus RevokedKeys and anything that isn't a well-formed ed25519
+// public key.
+func TrustedKeys() []ed25519.PublicKey {
+	revoked := map[string]bool{}
+	for _, k := range RevokedKeys {
+		revoked[strings.TrimSpace(k)] = true
+	}
+	var out []ed25519.PublicKey
+	seen := map[string]bool{}
+	for _, k := range append([]string{PublicKey}, NextKeys...) {
+		k = strings.TrimSpace(k)
+		if k == "" || revoked[k] || seen[k] {
+			continue
+		}
+		b, err := base64.StdEncoding.DecodeString(k)
+		if err != nil || len(b) != ed25519.PublicKeySize {
+			continue
+		}
+		seen[k] = true
+		out = append(out, ed25519.PublicKey(b))
+	}
+	return out
+}
+
 // ReleasesAPI is where GitHub lists the releases, and API the newest
 // published one (both overridable in tests).
 var (
@@ -285,20 +323,23 @@ func writeFile(path string, b []byte, mode os.FileMode) error {
 	return os.Rename(tmp, path)
 }
 
-// VerifySignature checks sig (base64 ed25519, optional trailing newline) over msg.
+// VerifySignature checks sig (base64 ed25519, optional trailing newline)
+// over msg, against every trusted release key (TrustedKeys).
 func VerifySignature(msg, sig []byte) error {
-	pub, err := base64.StdEncoding.DecodeString(PublicKey)
-	if err != nil || len(pub) != ed25519.PublicKeySize {
+	keys := TrustedKeys()
+	if len(keys) == 0 {
 		return errors.New("bad built-in release key")
 	}
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(sig)))
 	if err != nil || len(raw) != ed25519.SignatureSize {
 		return errors.New("release signature is malformed")
 	}
-	if !ed25519.Verify(ed25519.PublicKey(pub), msg, raw) {
-		return errors.New("release signature is INVALID: not installing")
+	for _, pub := range keys {
+		if ed25519.Verify(pub, msg, raw) {
+			return nil
+		}
 	}
-	return nil
+	return errors.New("release signature is INVALID: not installing")
 }
 
 // lookup finds name's hash in a sha256sum-style list ("<hex>  <name>").
