@@ -13,6 +13,19 @@
 - A new Security workflow runs govulncheck (Windows, Linux, macOS), CodeQL (Go and the app's JavaScript) and
   OpenSSF Scorecard. What the maintainer sets up on GitHub for all this to hold: docs/release-security.md.
 
+## v0.11.2
+
+**Installing on macOS 27 no longer fails over one bait (macOS)**
+
+- On macOS 27, the installer package stopped with "The installation failed": macOS didn't let it make the folder of
+  one bait (the fake Exodus wallet in ~/Library/Application Support), and that one bait failed the whole setup.
+  Now a bait macOS refuses that way is left out for the moment, the install finishes, and its last steps say which
+  baits wait. ABA's service plants them by itself as soon as macOS lets it, once it has Full Disk Access, and checks
+  again every 5 minutes. Until then they aren't counted as planted: `aba doctor`, `aba bait list` and the app say
+  which ones wait.
+- Uninstalling says which bait files it couldn't delete (and where they are) instead of leaving them quietly.
+- Thanks to the person who reported the failed install on macOS 27, with the install log (#102).
+
 ## v0.11.1
 
 **Java and Python stealers started by an unknown program are frozen (Windows)**

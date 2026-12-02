@@ -266,6 +266,14 @@ func doneCard(first bool) string {
 	return renderDoneCard(cfg, st, sec, first)
 }
 
+// waitingLine says how many baits wait for Full Disk Access (baits.Wait).
+func waitingLine(st *config.State) string {
+	if names := baits.WaitingNames(st); len(names) > 0 {
+		return ui.Fainter.Render(fmt.Sprintf("  ·  %d more waiting (aba doctor)", len(names)))
+	}
+	return ""
+}
+
 func renderDoneCard(cfg *config.Config, st *config.State, sec *config.Secrets, first bool) string {
 	w := min(ui.Width()-2, 84)
 	inner := w - 6
@@ -283,7 +291,7 @@ func renderDoneCard(cfg *config.Config, st *config.State, sec *config.Secrets, f
 		head = "All set. You're protected."
 	}
 	rows := [][2]string{
-		{"Baits", fmt.Sprintf(words.watchedBy, active)},
+		{"Baits", fmt.Sprintf(words.watchedBy, active) + waitingLine(st)},
 		{"Response", cfg.PresetName() + ui.Fainter.Render("  ·  "+responseLine(cfg))},
 	}
 	if cfg.Learning(timeNow()) && cfg.LearningMatters() {

@@ -204,6 +204,9 @@ func (s *server) startWatching(ctx context.Context) {
 					s.log.Printf("watching baits with eslogger")
 					os.WriteFile(svcctl.WatchingFile(), []byte(strconv.Itoa(os.Getpid())), 0o644)
 					s.once1.Do(func() { close(s.listening) })
+					// Full Disk Access (just switched on, or there from the
+					// start): what setup couldn't plant can be now.
+					go s.safe("waiting baits", func() { s.plantWaiting() })
 					if !down.IsZero() {
 						// The flight recorder was blind meanwhile.
 						s.rec.Lost(down, time.Now(), "eslogger had stopped, and was started again")
@@ -482,3 +485,8 @@ func (s *server) isolate() error { return netguard.Isolate(s.selfExe) }
 
 // baitPathID: safefile has no safe open here yet.
 func (s *server) baitPathID(path string) (string, bool) { return "", false }
+
+// mayPlantWaiting: the baits macOS refused at setup are tried again once
+// the service has Full Disk Access. Without it, it would be refused too
+// (and asking again and again is no use).
+func (s *server) mayPlantWaiting() bool { return eswatch.HasFullDiskAccess() }

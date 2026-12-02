@@ -76,7 +76,7 @@ func restoreSteps() []Step {
 // service has already asked for it once, which is what put "File Access
 // Monitor" in the list; switching it on takes effect at once.
 func permissionSteps() []Step {
-	return []Step{{Name: "Full Disk Access: switch on \"" + paths.ServiceDisplayName + "\" in the window that opens", Soft: true, Run: func() (string, error) {
+	return []Step{{Name: "Full Disk Access: switch on \"" + paths.ServiceDisplayName + "\" (ABA's background service) in the window that opens", Soft: true, Run: func() (string, error) {
 		if svcctl.Watching() {
 			return "already on", nil
 		}
@@ -97,7 +97,7 @@ func permissionSteps() []Step {
 			time.Sleep(500 * time.Millisecond)
 		}
 		svcctl.Send(svcctl.CheckNow)
-		return "", fmt.Errorf("not switched on yet. Until it is, ABA can't see the baits being opened: open System Settings > Privacy & Security > Full Disk Access and switch on \"%s\" (`aba doctor` checks)", paths.ServiceDisplayName)
+		return "", fmt.Errorf("not switched on yet. Until it is, ABA can't see the baits being opened: open System Settings > Privacy & Security > Full Disk Access and switch on \"%s\" (ABA's background service; `aba doctor` checks)", paths.ServiceDisplayName)
 	}}}
 }
 

@@ -162,13 +162,16 @@ b, strong { font-weight: 600; color: var(--ink); }
 @media (pointer: coarse), (max-width: 979px) {
   .btn-sm { min-height: 44px; }
   .brand { min-height: 44px; }
-  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a, .ver a { display: inline-flex; align-items: center; min-height: 44px; }
   .transcript summary, .hash summary { display: flex; align-items: center; min-height: 44px; }
 }
 
 /* ---------- section titles ---------- */
 .sec-title { font-size: clamp(34px, 4vw, 52px); }
 .sec-sub { margin-top: 14px; color: var(--ink-2); font-size: 18px; }
+/* the version you get (scripts/sitei18n writes it from CHANGELOG.md) */
+.ver { margin-top: 8px; color: var(--ink-3); font-size: 15px; }
+.ver b { color: var(--ink-2); font-weight: 600; }
 
 /* ---------- how it works: three nodes on one tripwire ---------- */
 .how { padding: 96px 0; border-top: 1px solid var(--line); background: linear-gradient(180deg, var(--bg-2), var(--bg) 70%); }

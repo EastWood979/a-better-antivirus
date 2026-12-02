@@ -41,6 +41,8 @@ var same = map[string]bool{
 	"NitroGen-Free.exe": true, "0": true, "1": true, "2": true, "3": true,
 	// (the term people search for; a licence's name; German "in"; French "Guides")
 	"infostealers": true, "SIL Open Font License": true, "in": true, "Guides": true,
+	// (French and German "Version"; the separator in the version line)
+	"Version": true, "·": true,
 }
 
 func TestEveryWordIsTranslated(t *testing.T) {

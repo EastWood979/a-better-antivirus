@@ -713,3 +713,6 @@ func (s *server) isolate() error { return netguard.Isolate(s.selfExe) }
 
 // baitPathID: safefile has no safe open here yet.
 func (s *server) baitPathID(path string) (string, bool) { return "", false }
+
+// mayPlantWaiting: nothing waits here (baits.Refused is macOS's alone).
+func (s *server) mayPlantWaiting() bool { return true }

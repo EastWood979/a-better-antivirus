@@ -1162,6 +1162,8 @@ export default {
  "go:Network guard": "Garde réseau",
  "go:Network record": "Journal réseau",
  "go:Watching baits": "Surveillance des appâts",
+ "go:Baits waiting": "Appâts en attente",
+ "go:macOS hasn't let ABA make its folder yet. ABA plants it by itself once it has Full Disk Access": "macOS n’a pas encore laissé ABA créer son dossier. ABA le pose de lui-même dès qu’il a l’accès complet au disque",
  "go:The ABA service isn't running.": "Le service d’ABA ne tourne pas.",
  "go:The ABA service hasn't checked in for a while.": "Le service d’ABA ne s’est pas manifesté depuis un moment.",
  "go:1 bait isn't in place.": "1 appât n’est pas en place.",

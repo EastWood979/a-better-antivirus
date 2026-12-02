@@ -1162,6 +1162,8 @@ export default {
  "go:Network guard": "Netzwerkwächter",
  "go:Network record": "Netzwerkprotokoll",
  "go:Watching baits": "Köderüberwachung",
+ "go:Baits waiting": "Wartende Köder",
+ "go:macOS hasn't let ABA make its folder yet. ABA plants it by itself once it has Full Disk Access": "macOS hat ABA seinen Ordner noch nicht anlegen lassen. ABA legt ihn von selbst aus, sobald es Festplattenvollzugriff hat",
  "go:The ABA service isn't running.": "Der Dienst von ABA läuft nicht.",
  "go:The ABA service hasn't checked in for a while.": "Der Dienst von ABA hat sich eine Weile nicht gemeldet.",
  "go:1 bait isn't in place.": "1 Köder ist nicht an Ort und Stelle.",

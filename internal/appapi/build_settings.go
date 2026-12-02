@@ -124,6 +124,11 @@ func (s *Source) Catalog() *Catalog {
 		if bs := st.Baits[sp.ID]; bs != nil && bs.Status != "retired" {
 			it.Planted, it.Available, it.Reason, it.Health = true, true, "", health(bs.Status)
 		}
+		if w := st.Waiting[sp.ID]; w != nil && !it.Planted {
+			// Chosen, but macOS didn't let ABA make it yet (baits.Wait):
+			// nothing to add, and nothing planted.
+			it.Available, it.Reason = false, waitingReason
+		}
 		out.Items = append(out.Items, it)
 	}
 	return out
@@ -198,3 +203,7 @@ func (s *Source) baitPaths() func(string) string {
 
 // builtinTrusted: what's never alerted on, rule or not.
 const builtinTrusted = "Windows Defender and Windows Search are always left alone."
+
+// waitingReason is what the catalog says of a bait macOS didn't let ABA
+// plant yet (see baits.Wait).
+const waitingReason = "macOS hasn't let ABA make its folder yet. ABA plants it by itself once it has Full Disk Access"

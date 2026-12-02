@@ -75,3 +75,6 @@ func checkAppControl(running bool, add func(l Level, name, detail, fix string)) 
 		add(Note, "Smart App Control", "Windows is still deciding whether to switch it on; if it does, it may block ABA, whose programs aren't signed yet", "")
 	}
 }
+
+// waitingWhy: no bait waits here (only macOS refuses folders: baits.Refused).
+func waitingWhy() (why, fix string) { return "", "" }
