@@ -285,6 +285,14 @@
    "<p class=\"sec-sub\">Gratuito. Sem conta, sem telemetria. A instalação leva cerca de um minuto.</p>"
   ],
   [
+   "<p class=\"ver\"><span>Version</span>",
+   "<p class=\"ver\"><span>Versão</span>"
+  ],
+  [
+   "\">What’s new</a></p>",
+   "\">Novidades</a></p>"
+  ],
+  [
    "<span class=\"tag\">10 and 11</span>",
    "<span class=\"tag\">10 e 11</span>"
   ],
@@ -337,8 +345,8 @@
    ">Baixar ABA-macOS.pkg</a>"
   ],
   [
-   "<p class=\"fine\">Apple silicon and Intel. Not code-signed: the first time, open it from System Settings → Privacy &amp; Security → Open Anyway. Then give “File Access Monitor” Full Disk Access there. The desktop app, ABA, goes in Applications.</p>",
-   "<p class=\"fine\">Apple silicon e Intel. Sem assinatura de código: na primeira vez, abra em Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim. Depois, dê ali ao “File Access Monitor” Acesso Total ao Disco. O app de desktop, ABA, vai para Aplicativos.</p>"
+   "<p class=\"fine\">Apple silicon and Intel. Not code-signed: the first time, open it from System Settings → Privacy &amp; Security → Open Anyway. Then give “File Access Monitor” (ABA’s background service) Full Disk Access there. The desktop app, ABA, goes in Applications.</p>",
+   "<p class=\"fine\">Apple silicon e Intel. Sem assinatura de código: na primeira vez, abra em Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim. Depois, dê ali ao “File Access Monitor” (o serviço em segundo plano do ABA) Acesso Total ao Disco. O app de desktop, ABA, vai para Aplicativos.</p>"
   ],
   [
    "aria-label=\"Terminal command\"",

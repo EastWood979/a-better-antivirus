@@ -8,7 +8,8 @@
 // (site/<name>/index.html), and commit what it writes: the language pages,
 // the front pages' structured data (also in site/index.html), site/sitemap.xml,
 // site/llms-full.txt and scripts/sitei18n/lastmod.json (the day each page
-// last changed). The test (go test ./scripts/sitei18n) fails while a page
+// last changed). It also writes the version under the downloads, from
+// CHANGELOG.md (version.go). The test (go test ./scripts/sitei18n) fails while a page
 // is out of date, or while a language misses some of the English: the
 // pages can't drift apart.
 //
@@ -229,6 +230,10 @@ func ReadDates(root string) (Dates, error) {
 func run() error {
 	root, err := Root()
 	if err != nil {
+		return err
+	}
+	// The version under the downloads, from CHANGELOG.md (see version.go).
+	if err := StampVersion(root); err != nil {
 		return err
 	}
 	// The English pages first, so the translations are made from stamped ones.
