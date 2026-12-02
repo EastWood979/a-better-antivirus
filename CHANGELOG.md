@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.11.2
 
 **Installing on macOS 27 no longer fails over one bait (macOS)**
 
