@@ -843,3 +843,6 @@ func (s *server) baitPathID(path string) (string, bool) {
 	}
 	return "", false
 }
+
+// mayPlantWaiting: nothing waits here (baits.Refused is macOS's alone).
+func (s *server) mayPlantWaiting() bool { return true }

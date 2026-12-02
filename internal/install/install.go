@@ -651,9 +651,68 @@ func SyncBaits(cfg *config.Config) (string, error) {
 }
 
 func plantBaits(cfg *config.Config, sec *config.Secrets) (string, error) {
-	created, removed, moved, n := 0, 0, 0, 0
-	var errs, notes []string
+	var r planting
 	err := config.UpdateState(func(st *config.State) error {
+		r = syncBaitsIn(st, cfg, sec)
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if len(r.errs) > 0 {
+		return "", errors.New(strings.Join(r.errs, "; "))
+	}
+	return r.words(cfg.User.Name), nil
+}
+
+// words is the planting step's line: what's in place, what changed, and
+// which baits wait for macOS to let ABA plant them.
+func (r planting) words(name string) string {
+	out := fmt.Sprintf("%d in place", r.n)
+	if len(r.waiting) > 0 {
+		out = fmt.Sprintf("%d of %d in place", r.n, r.n+len(r.waiting))
+	}
+	if r.created > 0 && r.created != r.n {
+		out += fmt.Sprintf(", %d new", r.created)
+	}
+	if r.removed > 0 {
+		out += fmt.Sprintf(", %d removed", r.removed)
+	}
+	if r.moved > 0 {
+		out += fmt.Sprintf(", %d moved to %s's folders", r.moved, name)
+	}
+	if len(r.waiting) > 0 {
+		out += "; " + waitingWords(r.waiting)
+	}
+	if len(r.notes) > 0 {
+		out += "; " + strings.Join(r.notes, "; ")
+	}
+	return out
+}
+
+// waitingWords says which baits macOS didn't let ABA plant (see
+// baits.Wait), and what happens to them.
+func waitingWords(names []string) string {
+	n := "1 bait waits"
+	if len(names) > 1 {
+		n = fmt.Sprintf("%d baits wait", len(names))
+	}
+	return n + " for Full Disk Access (" + strings.Join(names, ", ") + "): macOS didn't let setup make their folders. ABA plants them by itself once it's allowed"
+}
+
+// planting is what syncBaitsIn did.
+type planting struct {
+	created, removed, moved, n int
+	errs, notes                []string
+	waiting                    []string // names of the baits macOS refused: on the waiting list
+}
+
+// syncBaitsIn makes the baits on record in st match cfg.Baits (see
+// plantBaits, which saves st).
+func syncBaitsIn(st *config.State, cfg *config.Config, sec *config.Secrets) planting {
+	created, removed, moved, n := 0, 0, 0, 0
+	var errs, notes, waiting []string
+	{
 		// Whose each bait is (see BaitState.Owner): every one is changed and
 		// taken away through its own person's folders.
 		people.FillOwners(st, cfg.User)
@@ -711,6 +770,13 @@ func plantBaits(cfg *config.Config, sec *config.Secrets) (string, error) {
 						notes = append(notes, fmt.Sprintf("%s stays in the other account's folders for now (%v)", bs.Name, err))
 						continue
 					}
+					if baits.Refused(err) {
+						// macOS's privacy protection (see baits.Refused): not
+						// a reason to fail setup. It stays on record, and the
+						// next change to the baits tries again.
+						notes = append(notes, fmt.Sprintf("macOS didn't let setup take away %s yet (%v): it stays for now", bs.Name, err))
+						continue
+					}
 					errs = append(errs, fmt.Sprintf("couldn't take away bait %s (%v); it stays in place for now, try again in a moment", id, err))
 					continue
 				}
@@ -738,9 +804,18 @@ func plantBaits(cfg *config.Config, sec *config.Secrets) (string, error) {
 				continue
 			}
 			if baits.InstalledMarker(spec, cfg.User) != "" {
+				delete(st.Waiting, b.ID)
 				continue // installed since the plan was made
 			}
 			bs, err := baits.Create(spec, cfg.User, g)
+			if err != nil && baits.Refused(err) && baits.Discard(bs, cfg.User) {
+				// macOS's privacy protection kept setup out of its folder
+				// (issue #102): not a reason to fail. It waits, and the
+				// service plants it once macOS lets it (baits.PlantWaiting).
+				baits.Wait(st, spec, cfg.User, err, time.Now())
+				waiting = append(waiting, spec.Name)
+				continue
+			}
 			if err != nil {
 				errs = append(errs, err.Error())
 				if bs != nil && len(bs.Files) == 0 {
@@ -748,8 +823,10 @@ func plantBaits(cfg *config.Config, sec *config.Secrets) (string, error) {
 				}
 			}
 			st.Baits[b.ID] = bs
+			delete(st.Waiting, b.ID)
 			created++
 		}
+		baits.TidyWaiting(st, cfg)
 		for _, b := range cfg.Baits {
 			if bs := st.Baits[b.ID]; bs != nil && bs.Status != "retired" {
 				n++
@@ -757,28 +834,8 @@ func plantBaits(cfg *config.Config, sec *config.Secrets) (string, error) {
 		}
 		st.RecordOwner(cfg.User)
 		st.Protected = cfg.User.SID // see Person
-		return nil
-	})
-	if err != nil {
-		return "", err
 	}
-	if len(errs) > 0 {
-		return "", errors.New(strings.Join(errs, "; "))
-	}
-	out := fmt.Sprintf("%d in place", n)
-	if created > 0 && created != n {
-		out += fmt.Sprintf(", %d new", created)
-	}
-	if removed > 0 {
-		out += fmt.Sprintf(", %d removed", removed)
-	}
-	if moved > 0 {
-		out += fmt.Sprintf(", %d moved to %s's folders", moved, cfg.User.Name)
-	}
-	if len(notes) > 0 {
-		out += "; " + strings.Join(notes, "; ")
-	}
-	return out, nil
+	return planting{created: created, removed: removed, moved: moved, n: n, errs: errs, notes: notes, waiting: waiting}
 }
 
 // errNotOurPools: the list next to aba.exe isn't this version's.
@@ -979,6 +1036,8 @@ func UninstallSteps(purge bool) []Step {
 		}},
 		{Name: "Removing baits", Run: func() (string, error) {
 			n := 0
+			var left []string     // baits that couldn't be deleted (all or in part)
+			refused := false      // by macOS's privacy protection (baits.Refused)
 			var u config.UserInfo // whose baits (no config: they stay, see baits.Remove)
 			if cfg, err := config.LoadConfig(); err == nil {
 				u = cfg.User
@@ -1002,18 +1061,25 @@ func UninstallSteps(purge bool) []Step {
 					o := st.OwnerOf(st.Baits[id], u)
 					dirs[o.SID] = append(dirs[o.SID], st.Baits[id].CreatedDirs...)
 					owners[o.SID] = o
-					baits.Remove(st.Baits[id], o)
+					if err := baits.Remove(st.Baits[id], o); err != nil {
+						// Said, not kept quiet: what's left is fake data
+						// nothing watches any more.
+						left = append(left, fmt.Sprintf("%s (%v)", st.Baits[id].Name, err))
+						refused = refused || baits.Refused(err)
+					} else {
+						n++
+					}
 					delete(st.Baits, id)
-					n++
 				}
 				for sid, ds := range dirs {
 					if o := owners[sid]; o.Profile != "" || o.SID != u.SID {
 						baits.RemoveCreatedDirs(ds, o)
 					}
 				}
+				st.Waiting = nil // never planted: nothing to take away
 				return nil
 			})
-			return fmt.Sprintf("%d removed", n), err
+			return removedWords(n, left, refused), err
 		}},
 	}
 	steps = append(steps, restoreSteps()...)
@@ -1037,6 +1103,20 @@ func UninstallSteps(purge bool) []Step {
 		}},
 	}...)
 	return steps
+}
+
+// removedWords says how removing the baits went: n removed, and the ones
+// left (in part) with why. Uninstalling goes on: what's left is fake data.
+func removedWords(n int, left []string, refused bool) string {
+	out := fmt.Sprintf("%d removed", n)
+	if len(left) == 0 {
+		return out
+	}
+	out += fmt.Sprintf("; left behind (fake data, safe to delete yourself): %s", strings.Join(left, "; "))
+	if refused {
+		out += ". macOS didn't let ABA delete these files: delete them in Finder"
+	}
+	return out
 }
 
 // AppControlHint adds to err why it most likely happened when Windows

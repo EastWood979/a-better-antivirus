@@ -74,6 +74,21 @@ type State struct {
 	// ABA made (only those are ever deleted), what it changed in Windows'
 	// shadow storage limits, and the copies held for a catch.
 	Undo *UndoState `json:"undo,omitempty"`
+	// Waiting are the baits macOS didn't let ABA plant yet, by ID (its
+	// privacy protection refused their folder: see baits.Refused). They
+	// aren't baits yet, so nothing counts them as planted or watched; the
+	// service plants them by itself once macOS lets it (with Full Disk
+	// Access: see baits.PlantWaiting).
+	Waiting map[string]*WaitingBait `json:"waiting,omitempty"`
+}
+
+// WaitingBait is a bait macOS refused to let ABA plant (State.Waiting).
+type WaitingBait struct {
+	Name  string    `json:"name"`
+	Owner string    `json:"owner,omitempty"` // whose folders it goes in (a user ID)
+	Since time.Time `json:"since"`
+	Tried time.Time `json:"tried"` // the last time ABA tried
+	Why   string    `json:"why,omitempty"`
 }
 
 // UndoState is what ransomware undo keeps (see package undo).

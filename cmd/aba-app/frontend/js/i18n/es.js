@@ -1152,6 +1152,8 @@ export default {
  "go:Network guard": "Guardia de red",
  "go:Network record": "Registro de red",
  "go:Watching baits": "Vigilancia de cebos",
+ "go:Baits waiting": "Cebos en espera",
+ "go:macOS hasn't let ABA make its folder yet. ABA plants it by itself once it has Full Disk Access": "macOS aún no ha dejado que ABA cree su carpeta. ABA lo coloca por sí solo en cuanto tenga Acceso total al disco",
  "go:The ABA service isn't running.": "El servicio de ABA no está funcionando.",
  "go:The ABA service hasn't checked in for a while.": "El servicio de ABA lleva un rato sin dar señales.",
  "go:1 bait isn't in place.": "1 cebo no está en su sitio.",

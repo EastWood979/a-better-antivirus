@@ -18,7 +18,7 @@ func checkDetection(admin bool, st *config.State, add func(l Level, name, detail
 	if err := baits.StoreListErr(); err != nil {
 		add(Problem, "Flight recorder", err.Error()+": it only watches the real files a bait stands in for, not your browsers' other secrets, keychain or keys. Install ABA again to repair", "")
 	}
-	const fix = "System Settings > Privacy & Security > Full Disk Access: switch on \"" + paths.ServiceDisplayName + "\" (`sudo aba doctor --fix` opens it)"
+	const fix = "System Settings > Privacy & Security > Full Disk Access: switch on \"" + paths.ServiceDisplayName + "\" (ABA's background service; `sudo aba doctor --fix` opens it)"
 	seen := false
 	if st != nil {
 		for _, h := range st.Health {
@@ -58,10 +58,10 @@ func fixDetection() []string {
 		return nil
 	}
 	if err := svcctl.OpenFullDiskAccess(); err != nil {
-		return []string{"couldn't open Full Disk Access (" + err.Error() + "): open System Settings > Privacy & Security > Full Disk Access and switch on \"" + paths.ServiceDisplayName + "\""}
+		return []string{"couldn't open Full Disk Access (" + err.Error() + "): open System Settings > Privacy & Security > Full Disk Access and switch on \"" + paths.ServiceDisplayName + "\" (ABA's background service)"}
 	}
 	svcctl.Send(svcctl.CheckNow)
-	return []string{"opened Full Disk Access in System Settings: switch on \"" + paths.ServiceDisplayName + "\""}
+	return []string{"opened Full Disk Access in System Settings: switch on \"" + paths.ServiceDisplayName + "\" (ABA's background service)"}
 }
 
 // syncTools are sync and backup programs (process name, lowercase -> product):
@@ -89,3 +89,14 @@ func recentFolder(u config.UserInfo) string { return "" }
 // checkAppControl: nothing here refuses programs the way Windows' Smart App
 // Control does.
 func checkAppControl(running bool, add func(l Level, name, detail, fix string)) {}
+
+// waitingWhy says why the baits in the "Baits waiting" check aren't planted
+// yet, and what lets ABA plant them: Full Disk Access, unless the service
+// has it already (then it's up to macOS: the service keeps trying).
+func waitingWhy() (why, fix string) {
+	if svcctl.Watching() {
+		return "macOS still doesn't let ABA make their folders, even with Full Disk Access. ABA tries again every 5 minutes", ""
+	}
+	return "macOS didn't let ABA make their folders. ABA plants them by itself once it has Full Disk Access",
+		"System Settings > Privacy & Security > Full Disk Access: switch on \"" + paths.ServiceDisplayName + "\" (ABA's background service)"
+}

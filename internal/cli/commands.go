@@ -838,6 +838,16 @@ func baitCmd() *cobra.Command {
 					}
 				}
 			}
+			var waiting []string
+			for id := range st.Waiting {
+				waiting = append(waiting, id)
+			}
+			sort.Strings(waiting)
+			for _, id := range waiting {
+				// Not planted: macOS didn't let ABA make its folder yet (baits.Wait).
+				fmt.Printf(" %-20s %-8s %s\n", id, ui.Warn.Render("waiting"), st.Waiting[id].Name)
+				fmt.Println("   " + ui.Fainter.Render("not planted yet: macOS doesn't let ABA make its folder yet. ABA plants it by itself once it may (`aba doctor` says more)"))
+			}
 			fmt.Println("\n" + ui.Hint("View one without tripping it:", "aba bait show <id>"))
 			return nil
 		},
@@ -941,6 +951,10 @@ func baitCmd() *cobra.Command {
 				d, err := install.SyncBaits(cfg)
 				if err != nil {
 					return err
+				}
+				if st, _ := config.LoadState(); st != nil && st.Waiting[spec.ID] != nil {
+					fmt.Println(ui.Warn.Render("!") + " chosen: " + spec.Name + ". " + ui.Dim.Render(d))
+					return install.Reload()
 				}
 				fmt.Println(ui.Good.Render(ui.IconOK) + " planted: " + spec.Name + ". " + ui.Dim.Render(d))
 				return install.Reload()
