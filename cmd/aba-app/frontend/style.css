@@ -64,7 +64,7 @@ body[data-tone=warn] .tb-state{color:var(--amber)}body[data-tone=bad] .tb-state{
 .rail button.on .i3{filter:drop-shadow(0 0 8px var(--acc,var(--green)))}
 .rail .i3-flat{height:36px;align-items:center}
 .rail button.on .i3-flat{color:var(--acc,var(--green))}
-.rail-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink3);font-size:10.5px;max-width:64px;overflow:hidden}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink3);font-size:10.5px;width:64px;padding-top:16px;overflow:hidden} /* room for the dot's ring as it grows (ping: 3.6x) */
 .rail-foot em{font-style:normal;white-space:nowrap}
 .live{width:9px;height:9px;border-radius:50%;background:var(--acc,var(--green));position:relative;display:inline-block;flex:none}
 .live::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1.5px solid var(--acc,var(--green));animation:ping 2.4s ease-out infinite}
