@@ -295,6 +295,12 @@ With the miner trap on, those pools' names lead to a fake pool on this PC. A pro
 - **What it can't catch:** a miner that connects to a pool by its IP address, to a private pool or proxy, or through its own encrypted DNS. Those still need Defender. While the service isn't running, the pools' names lead nowhere.
 - `aba miners test` lets a harmless fake miner try it: it looks up a real pool's name and logs in, and connects only once the name has led to the fake pool. The app's welcome tour offers the trap (recommended, unless you mine yourself); Setup alone leaves it off. `aba miners on|off` changes it; turning it off or uninstalling removes the rule at once.
 
+## Fake password window (macOS)
+
+Mac stealers (Atomic/AMOS, Poseidon, Odyssey, Banshee…) need your login password to open your keychain and your browsers' saved passwords, so the first thing they do is ask for it: a window that looks like the system's own ("System Settings needs your password"), drawn by `osascript`, in a loop until `dscl` says the password is right. macOS's real password windows never come from `osascript`.
+
+ABA sees that window start, before it has drawn anything, and judges what's behind it. When it's a program nobody vouches for (unsigned, from a disk image, a script in Downloads or `/tmp`, commands piped into a shell), the window, its `sh` and the program are **frozen and cut off from the internet** within milliseconds, and ABA tells you: "Fake password window frozen: don't type your password in it". A password check (`dscl -authonly`) or a keychain unlock from such a program is caught the same way. A window from a command you typed yourself gets a warning only; installed signed apps, Apple's own, and device-management scripts run as root (Jamf, Kandji, Mosyle) are left alone. It's always on; passwords are never kept in ABA's logs. Lab results against a real AMOS build, and the cases that never trigger it: [docs/mac-password-prompt.md](docs/mac-password-prompt.md).
+
 ## NetShield (Windows, Linux, macOS)
 
 NetShield blocks harmful sites for every program on the PC, not only browsers: malware, phishing and scam sites and ads and trackers to start with, and, if you switch them on, device telemetry, adult sites, gambling, social media, piracy sites and the services that let programs skip it (public encrypted DNS, free VPNs). It adds to Defender's SmartScreen, which checks what Edge opens and what you run.

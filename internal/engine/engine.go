@@ -796,6 +796,9 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 	if oa.Op == detect.OpMine && oa.Mine != nil {
 		baitID, ok = MinerTrap, true
 	}
+	if oa.Op == detect.OpPassword && oa.Password != nil {
+		baitID, ok = PromptTrap, true
+	}
 	if !ok || oa.PID == e.SelfPID {
 		return
 	}
@@ -810,12 +813,15 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 		access = "swap"
 	case detect.OpMine:
 		access = "mine"
+	case detect.OpPassword:
+		access = "password"
 	default:
 		return
 	}
-	// A trap rather than a file: the clipboard bait, the miner trap. What the
-	// program did there is the whole verdict, whatever it is.
-	trap := access == "swap" || access == "mine"
+	// A trap rather than a file: the clipboard bait, the miner trap, the
+	// fake password window. What the program did there is the whole
+	// verdict, whatever it is.
+	trap := access == "swap" || access == "mine" || access == "password"
 
 	if oa.UserID != "" {
 		e.mu.Lock()
@@ -883,6 +889,9 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 	}
 	if access == "mine" {
 		hit.Name, hit.Path = MinerTrapName, MinePlace(oa.Mine)
+	}
+	if access == "password" {
+		hit.Name, hit.Path = PasswordTrapName(oa.Password), oa.Password.Did
 	}
 	if inc := e.incidents[oa.PID]; !instant && inc != nil && len(swept) >= sweepApps && !inc.alert.Verdict.NoStop &&
 		(inc.alert.Tier != config.TierCritical || inc.alert.Verdict.KeepRunning) {
@@ -1003,6 +1012,9 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 	if access == "mine" {
 		pre = mineVerdict(oa.Mine, image, cls.SystemBinary(image)) // whatever it is, whoever signed it
 	}
+	if access == "password" {
+		pre = passwordVerdict(oa.Password) // judged by who is behind it, already (see classify's prompt_darwin.go)
+	}
 	// One of your rules covers it: done, unless it used a trick to dodge
 	// detection (decided further down). Only a rule an administrator made for
 	// exactly that covers a trick (`aba ignore add --allow-tricks`), and none
@@ -1119,6 +1131,9 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 		// signed Windows programs (conhost.exe), and its connection to the
 		// fake pool is the evidence.
 		v = mineVerdict(oa.Mine, image, cls.SystemBinary(image))
+	}
+	if access == "password" {
+		v = passwordVerdict(oa.Password)
 	}
 	// A Windows program reading app data is how injected stealers look: check
 	// whether it's running code that isn't from any file on disk. (Trust rules
@@ -1393,12 +1408,15 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 				}
 			}
 		}
-		for _, h := range oa.Helpers { // doing its work for it (Finder copying for a script)
+		for _, h := range oa.Helpers { // doing its work for it (Finder copying for a script), or behind its password window
 			if hasPID(frozen, h) {
 				continue
 			}
 			if img, err := e.Ops.ImagePath(h); err == nil && e.touchable(h, img) {
 				grow(h, img)
+				if access == "password" && cls.UserWritable(img) && !e.Ops.Verify(img).Valid {
+					blockToo[img] = true // the stealer's own program, behind the system's osascript
+				}
 			}
 		}
 		for _, m := range teammates { // the others in a split-up sweep
@@ -1431,6 +1449,9 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 		if m := oa.Mine; m != nil {
 			a.Mine = &alerts.Mine{Pool: m.Pool, Wallet: m.Wallet, Agent: m.Agent}
 		}
+	}
+	if access == "password" {
+		a.Kind = alerts.KindPassword
 	}
 	if test {
 		a.Kind = alerts.KindTest
@@ -2046,7 +2067,7 @@ func wantsAutopsy(a *alerts.Alert, v classify.Verdict, frozen []uint32) bool {
 		return false
 	}
 	switch a.Kind {
-	case alerts.KindRead, alerts.KindWrite, alerts.KindDelete, alerts.KindClipper, alerts.KindMiner, alerts.KindTest:
+	case alerts.KindRead, alerts.KindWrite, alerts.KindDelete, alerts.KindClipper, alerts.KindMiner, alerts.KindPassword, alerts.KindTest:
 	default:
 		return false
 	}
@@ -2626,6 +2647,8 @@ func (e *Engine) describe(a *alerts.Alert, v classify.Verdict) {
 		a.Title = "Test detection: " + exe + " was caught trying to mine at ABA's fake pool"
 	case a.Kind == alerts.KindMiner:
 		a.Title = "Crypto miner caught: " + exe + " tried to mine on your " + platform.PC
+	case a.Kind == alerts.KindPassword:
+		a.Title = passwordTitle(a, v)
 	case a.Test && a.Instant:
 		a.Title = "Test detection: " + exe + " was frozen the moment it opened a bait"
 	case a.Test:

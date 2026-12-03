@@ -36,6 +36,9 @@ const (
 	KindTest          = "test"
 	KindClipper       = "clipper" // a program swapped the wallet address ABA put on the clipboard
 	KindMiner         = "miner"   // a program logged in to mine at the miner trap's fake pool
+	// KindPassword: a window asking for your password that isn't the
+	// system's, or a stealer checking or using the password (macOS).
+	KindPassword = "password"
 )
 
 // StatusNoted is the status of an alert ABA noted quietly: a read by a program
@@ -726,7 +729,9 @@ func Answers(a *Alert, st *config.State) []string {
 		if held {
 			out = append(out, "resume")
 		}
-	case a.Verdict.Host, a.Kind == KindMiner:
+	case a.Verdict.Host, a.Kind == KindMiner, a.Kind == KindPassword:
+		// (Never "trust": what's caught is the system's own osascript or
+		// dscl, doing what a stealer told it to.)
 		if held {
 			out = append(out, "kill", "resume")
 		}
@@ -782,6 +787,16 @@ func Checklist(a *Alert) []string {
 			"Miners come back by themselves. Look in Task Scheduler and in Settings > Apps > Startup for anything you don't recognise, and in the alert for where the program came from.",
 			"What brings a miner (a cracked game, a cheat, a \"free\" tool) often brings a stealer too. From another device, change your important passwords, email first.",
 			"You can report the wallet in the alert to the mining pool it wanted: pools block wallets that malware mines for.",
+			platform.CleanupStep,
+		}
+	} else if a.Kind == KindPassword {
+		// What it was after is the login password, and with it the
+		// keychain: the passwords saved on this Mac.
+		steps = []string{
+			"If a window asking for your password is still on the screen, don't type in it: it's the stealer's. Kill the program (Yes in the alert, or `aba kill` with the alert's number) and the window goes with it.",
+			"If you typed your password into a window like that before ABA caught it: from another device, change your Mac's login password first, then your Apple Account and email passwords. Your keychain and your browsers' saved passwords may have been read: change those that matter, and log out everywhere.",
+			"Crypto: if a wallet app is on this Mac, move funds to a NEW wallet created on a clean device.",
+			"Think back to what you ran just before (a download, a disk image, a command you pasted into Terminal from a web page): that's where it came from. Delete it.",
 			platform.CleanupStep,
 		}
 	} else if a.Kind == KindClipper {

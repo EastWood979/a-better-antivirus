@@ -505,7 +505,7 @@ func category(a *alerts.Alert) string {
 		return CategoryClipper
 	case a.Kind == alerts.KindTamper:
 		return CategoryTamper
-	case a.Process != nil && (a.Kind == alerts.KindRead || a.Kind == alerts.KindWrite || a.Kind == alerts.KindDelete):
+	case a.Process != nil && (a.Kind == alerts.KindRead || a.Kind == alerts.KindWrite || a.Kind == alerts.KindDelete || a.Kind == alerts.KindPassword):
 		return CategoryStealer
 	}
 	return CategoryBait

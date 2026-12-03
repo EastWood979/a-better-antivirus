@@ -151,7 +151,9 @@ func Args(pid uint32) ([]string, error) {
 		}
 		return nil, err
 	}
-	return parseProcArgs(b)
+	args, err := parseProcArgs(b)
+	// (A password on the command line never reaches an alert: see redact.go.)
+	return RedactSecrets(args), err
 }
 
 // parseProcArgs reads kern.procargs2: argc, the executable's path, padding,
@@ -428,6 +430,7 @@ func Remember(p RecentProcess) {
 		return
 	}
 	p.at = time.Now()
+	p.Args = RedactSecrets(p.Args)
 	recentMu.Lock()
 	defer recentMu.Unlock()
 	if len(recent) > 4096 {

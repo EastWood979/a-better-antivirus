@@ -561,6 +561,16 @@ func (a Action) Done(detail string) string {
 		}
 		n := 0
 		fmt.Sscanf(detail, "%d", &n)
+		if _, with, ok := strings.Cut(detail, "; with it: "); ok {
+			// The engine names what it froze besides the program's own
+			// tree (what started it, a helper): those aren't "processes it
+			// started", so they're named, and only the rest are counted.
+			s := "Froze it"
+			if kids := n - 1 - strings.Count(with, "(pid "); kids > 0 {
+				s += fmt.Sprintf(" and %d process(es) it started", kids)
+			}
+			return s + "; with it: " + with
+		}
 		if n > 1 {
 			return fmt.Sprintf("Froze it and %d process(es) it started", n-1)
 		}

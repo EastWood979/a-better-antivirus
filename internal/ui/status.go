@@ -535,6 +535,8 @@ func AlertDetail(a *alerts.Alert) string {
 				when = "after it logged in to mine"
 			case a.Kind == alerts.KindClipper || (len(a.Baits) > 0 && a.Baits[0].Access == "swap"):
 				when = "after it swapped the address"
+			case a.Kind == alerts.KindPassword:
+				when = "after it started"
 			}
 			b.WriteString("  " + Good.Render(fmt.Sprintf("%d ms", a.LatencyMS)) + Dim.Render(" "+when) + "\n")
 		}

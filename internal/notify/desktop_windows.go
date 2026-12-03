@@ -128,3 +128,6 @@ var lastToastErr string
 
 // vouchLabel names what vouches for a program, in an alert's details.
 const vouchLabel = "Signature"
+
+// elevatePrompt names the window RunElevated brings up (see desktop_darwin.go).
+const elevatePrompt = `Windows' own "Do you want to allow this app to make changes" question`

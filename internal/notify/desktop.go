@@ -241,6 +241,39 @@ func ShowPopup(a *alerts.Alert, cli string) {
 				RunElevated(cli, "resume", a.ID)
 			}
 		}
+	case a.Kind == alerts.KindPassword && frozen:
+		// A fake password window: the question is never "trust it" (what's
+		// frozen is the system's own osascript or dscl, run by the stealer).
+		// Yes and No both bring up the system's own administrator prompt
+		// (RunElevated): right after "don't type your password", say which
+		// window that is. (osascript's dialog cuts long text: keep it short.)
+		text := body + "\nA window still asking for your password is fake: don't type in it. Killing its program closes it.\n\n" +
+			"Kill it?\n" +
+			"Yes = Kill it (recommended)\n" +
+			"No = It's mine: unfreeze it (this time only)\n" +
+			"Cancel = Decide later (it stays frozen)\n\n" +
+			"Yes or No then brings up " + elevatePrompt + ": that one is real."
+		if isolated {
+			text += "\n\nYour " + platform.PC + " is isolated from the network. When it's safe, run `aba release` as admin."
+		}
+		switch messageBox(title, text, mbYesNoCancel|mbIconError) {
+		case idYes:
+			if cli != "" {
+				RunElevated(cli, "kill", a.ID)
+			}
+		case idNo:
+			if cli != "" {
+				RunElevated(cli, "resume", a.ID)
+			}
+		}
+	case a.Kind == alerts.KindPassword:
+		// Said, not stopped (started from a terminal, a coding agent, a
+		// script of yours): nothing to answer.
+		icon := uint32(mbIconWarning)
+		if a.Tier == config.TierCritical {
+			icon = mbIconError
+		}
+		messageBox(title, body, mbOK|icon)
 	case frozen:
 		// "Is it yours?" is the wrong question here: people who ran a cracked
 		// game or a "free Nitro" tool did start it themselves. Ask whether it
@@ -400,6 +433,8 @@ func accessVerb(access string) string {
 		return "swapped the address on"
 	case "mine":
 		return "tried to mine at"
+	case "password":
+		return "went for"
 	}
 	return "read"
 }

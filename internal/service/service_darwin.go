@@ -339,7 +339,12 @@ func (s *server) onStoreOpen(ev eswatch.Event) {
 }
 
 // onExec gets every program started.
-func (s *server) onExec(x eswatch.Exec) { remember(x.Proc, &x) }
+func (s *server) onExec(x eswatch.Exec) {
+	remember(x.Proc, &x)
+	if mayBePassword(&x) {
+		go s.safe("password trap", func() { s.onPassword(x) })
+	}
+}
 
 const aliasWhy = "it gave this file a second name (%s, a hard link): a trick to read a file without appearing to"
 

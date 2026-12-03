@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+**A Mac stealer's fake password window is frozen before you can type in it (macOS)**
+
+- Atomic (AMOS), Poseidon, Odyssey, Banshee and their relatives all start the same way: a window that looks like
+  the system's own asks for your Mac's password, in a loop until the password checks out, and then they open your
+  keychain and your browsers' saved passwords with it. macOS's real password windows never come from `osascript`,
+  which is what draws theirs. ABA now sees that window start and looks at what's behind it. A program nobody
+  vouches for (unsigned, on a disk image, a script in Downloads or `/tmp`, commands piped into a shell) is frozen
+  with the window and cut off from the internet, before the window has even appeared, and ABA says: "Fake password
+  window frozen: don't type your password in it". In the lab, a real Atomic build was frozen 4 milliseconds after
+  it asked; without this change, a stand-in doing the same got the password and sent it, with no alert.
+- A check of a password (`dscl -authonly`) or a use of your keychain (`security unlock-keychain`, a browser's key)
+  from such a program is caught the same way, and so is the check that follows a warned-about window.
+- No false alarms in the lab: a window from a command you typed yourself gets a warning only; your own scripts in
+  Script Editor, Homebrew, Keychain Access, System Settings' password prompts, real "administrator privileges"
+  prompts and device-management scripts run as root (Jamf, Kandji, Mosyle) are left alone.
+- Passwords on command lines (`dscl -authonly`, `security -p`, `sudo -S`…) are never written into ABA's alerts,
+  log or evidence.
+- Every alert that also froze what started a program now says so ("Froze it; with it: Meeting Helper"), instead
+  of counting it as a process the program started. The kill popup on a Mac now says which password window that
+  follows is the real one. Details: [docs/mac-password-prompt.md](docs/mac-password-prompt.md).
+
 **Java started by a fake app that has already closed, or made administrator without the prompt, is caught too (Windows)**
 
 - Since v0.11.1, Java or Python started by an unsigned program in your folders is frozen the moment it opens a bait.

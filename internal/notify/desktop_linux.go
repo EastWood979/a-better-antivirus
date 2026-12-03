@@ -274,6 +274,9 @@ func RunElevated(exe string, args ...string) error {
 // owns it").
 const vouchLabel = "Package"
 
+// elevatePrompt names the window RunElevated brings up (see desktop_darwin.go).
+const elevatePrompt = "your desktop's own administrator password window"
+
 // askReport shows the autopsy popup: a notification with two buttons, "Show
 // full report" (the answer is true) and "Close", where the desktop shows
 // buttons.

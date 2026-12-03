@@ -255,7 +255,7 @@ func (s *server) undoOnAlert(a *alerts.Alert) {
 		return // off, or a copy now would hold the damage
 	}
 	switch a.Kind {
-	case alerts.KindRead, alerts.KindClipper, alerts.KindMiner:
+	case alerts.KindRead, alerts.KindClipper, alerts.KindMiner, alerts.KindPassword:
 	default:
 		return
 	}

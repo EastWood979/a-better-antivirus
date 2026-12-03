@@ -45,7 +45,31 @@ const (
 	// miner trap runs on this PC (see package minertrap). Path is empty and
 	// Mine says what it asked for.
 	OpMine
+	// OpPassword: showed a window asking for your password that isn't the
+	// system's, or checked or used your password (macOS: osascript's
+	// "display dialog … with hidden answer", dscl -authonly, security
+	// unlock-keychain; see classify's prompt_darwin.go). Path is empty and
+	// Password says what happened.
+	OpPassword
 )
+
+// Password is what a program caught by the fake-password-window trap did.
+type Password struct {
+	What string // "window", "check" or "keychain"
+	Tool string // the command: osascript, dscl, security, sudo
+	// Did is what it did, in words: never the password itself.
+	Did string
+	// Sure: it's a stealer's (critical). Otherwise it's said, never frozen.
+	Sure bool
+	// Why ABA says so, from who is behind it.
+	Reasons []string
+	// Window is the password window a check follows, if the same program
+	// showed one.
+	Window string
+	// Agent is the coding agent behind it: never frozen (see classify's
+	// agents.go).
+	Agent string
+}
 
 // Swap is what a clipper did to the clipboard bait.
 type Swap struct {
@@ -94,8 +118,11 @@ type Access struct {
 	// work for it (on macOS: Finder's helper copying a file a script asked
 	// Finder to copy). They're frozen with the program when it's frozen as a
 	// stealer, and left alone otherwise.
+	// For OpPassword, the processes behind the window or the check that are
+	// its own (a stealer's shell lines, the stealer itself): frozen with it.
 	Helpers []uint32
 
-	Swap *Swap // OpSwap only
-	Mine *Mine // OpMine only
+	Swap     *Swap     // OpSwap only
+	Mine     *Mine     // OpMine only
+	Password *Password // OpPassword only
 }

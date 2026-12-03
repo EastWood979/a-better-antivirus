@@ -87,6 +87,10 @@ var lastToastErr string
 // vouchLabel names what vouches for a program, in an alert's details.
 const vouchLabel = "Signature"
 
+// elevatePrompt names the window RunElevated brings up, for a popup that has
+// to tell it apart from a fake one (the password trap's).
+const elevatePrompt = `macOS's own password window, naming A Better Antivirus`
+
 // askReport shows the autopsy popup: headline, text, and two buttons, "Show
 // full report" (the answer is true) and "Close".
 func askReport(title, headline, text string, icon uint32) bool {

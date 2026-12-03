@@ -59,3 +59,19 @@ func TestAlertOnlyStaysAlertOnlyWhenRead(t *testing.T) {
 		t.Fatalf("a config without responses lost the defaults: %v", got.Responses)
 	}
 }
+
+// What was frozen besides the program's own tree (what started it) is named,
+// not counted as "processes it started".
+func TestFreezeDoneNamesWhatWasFrozenWithIt(t *testing.T) {
+	for detail, want := range map[string]string{
+		"1 process(es) frozen": "Froze it",
+		"3 process(es) frozen": "Froze it and 2 process(es) it started",
+		"2 process(es) frozen; with it: Meeting Helper (pid 1015)":                         "Froze it; with it: Meeting Helper (pid 1015)",
+		"4 process(es) frozen; with it: sh (pid 7), Meeting Helper (pid 1015)":             "Froze it and 1 process(es) it started; with it: sh (pid 7), Meeting Helper (pid 1015)",
+		"2 process(es) frozen the moment it opened the bait; with it: Launcher (pid 5120)": "Froze it; with it: Launcher (pid 5120)",
+	} {
+		if got := ActionFreeze.Done(detail); got != want {
+			t.Errorf("Done(%q) = %q, want %q", detail, got, want)
+		}
+	}
+}
