@@ -307,15 +307,20 @@ func GeneralizePath(image string) string {
 }
 
 // byOrigin lets an operating system judge a reader by more than its own
-// program, ahead of the rules in classify.go. Windows doesn't need to: who
-// signed the program settles it.
+// program, ahead of the rules in classify.go. On Windows who signed the
+// program mostly settles it; what's looked at besides is whether a coding
+// agent is behind the read (see agents_windows.go).
 func (c *Classifier) byOrigin(image, name string, pid uint32, sig *provenance.Result, sigNote string) (Verdict, bool) {
-	return Verdict{}, false
+	return c.byAgent(image, pid, sig)
 }
 
 // sweepsAllowed reports whether the operating system's rules let this reader
-// go through many apps' data (besides builtinIgnore and your own rules).
-func (c *Classifier) sweepsAllowed(image string, pid uint32) bool { return false }
+// go through many apps' data (besides builtinIgnore and your own rules): a
+// coding agent at work (see agents_windows.go).
+func (c *Classifier) sweepsAllowed(image string, pid uint32) bool {
+	_, ok := c.byAgent(image, pid, nil)
+	return ok
+}
 
 // sameStart lets an operating system add to what a rule pinned to a command
 // line (or a folder) requires: that it was started the way it was when you

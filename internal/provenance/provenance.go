@@ -20,7 +20,12 @@ type Result struct {
 	Valid   bool   `json:"valid"`             // and the operating system vouches for it (chain + hash verified)
 	Signer  string `json:"signer,omitempty"`  // who: the publisher's display name
 	Catalog bool   `json:"catalog,omitempty"` // Windows: signed through a system catalog, not in the file
-	Error   string `json:"error,omitempty"`
+	// ID is the program's own name inside its signature, on macOS (its
+	// signing identifier: com.microsoft.VSCode). The signature covers it,
+	// so it can't be changed without breaking the signature, unlike the
+	// file's name. Empty elsewhere, and for code nobody vouches for.
+	ID    string `json:"id,omitempty"`
+	Error string `json:"error,omitempty"`
 	// Unknown: it couldn't be checked, for a reason the program itself
 	// had no hand in (Unchecked says which): not vouched for, but no sign
 	// it isn't either. A file the program kept ABA from checking (holding

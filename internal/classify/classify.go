@@ -69,6 +69,15 @@ type Verdict struct {
 	// or a folder's path. For the app to say it in its own language.
 	StartedBy    string `json:"startedBy,omitempty"`
 	StartedWhere string `json:"startedWhere,omitempty"`
+	// Agent names the coding agent behind the read (Claude Code, Cursor…),
+	// when it's one ABA trusts (see agents.go).
+	Agent string `json:"agent,omitempty"`
+	// NoStop: never freeze, kill or cut off the program, at any protection
+	// level, whatever the response for its tier says. ABA only notes the
+	// read (or, for a warning, tells you). Set for a coding agent at work;
+	// a verdict that something else turns critical (a sweep the agent isn't
+	// exempt from, a trick) is a new verdict without it.
+	NoStop bool `json:"noStop,omitempty"`
 }
 
 // ScriptHost reports whether name (an executable's file name) runs code it's
@@ -114,6 +123,12 @@ type Classifier struct {
 	// looked at.
 	Ancestors func(pid uint32) []procinfo.Ancestor
 	Verify    func(image string) provenance.Result
+	// Environ is a process's environment (NAME=value), Product the product
+	// name in a Windows program's version information: for telling a coding
+	// agent at work from its program made to run someone else's code (see
+	// agents_windows.go). Either nil: no agent is recognized on Windows.
+	Environ func(pid uint32) []string
+	Product func(image string) string
 }
 
 // SweepExempt reports whether a reader may go through many apps' baits:

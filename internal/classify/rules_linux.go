@@ -29,7 +29,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -244,6 +243,7 @@ type procView struct {
 	Verify   func(path string) provenance.Result
 	RootOnly func(path string) bool
 	Environ  func(pid uint32) []string // NAME=value
+	Resolve  func(path string) string  // with its links followed
 }
 
 var view = procView{
@@ -264,13 +264,13 @@ var view = procView{
 		t, _ := procinfo.CreateTime(pid)
 		return t
 	},
-	Verify: provenance.Verify,
-	Environ: func(pid uint32) []string {
-		b, err := os.ReadFile("/proc/" + strconv.Itoa(int(pid)) + "/environ")
-		if err != nil {
-			return nil
+	Verify:  provenance.Verify,
+	Environ: procinfo.Environ,
+	Resolve: func(path string) string {
+		if r, err := filepath.EvalSymlinks(path); err == nil {
+			return r
 		}
-		return strings.Split(strings.TrimRight(string(b), "\x00"), "\x00")
+		return path
 	},
 	RootOnly: func(path string) bool {
 		ok, _ := provenance.RootOnly(path)
@@ -565,8 +565,10 @@ func makeCode(args []string, cwd string) (string, int) {
 type origin struct {
 	tier    config.Tier
 	reasons []string
-	ignored bool // never reported: desktop search, an antivirus scanner
-	sweeps  bool // may go through many apps' data without being taken for a stealer
+	ignored bool   // never reported: desktop search, an antivirus scanner
+	sweeps  bool   // may go through many apps' data without being taken for a stealer
+	agent   string // the coding agent behind it (see agents.go)
+	noStop  bool   // never frozen or cut off, whatever its tier (a coding agent at work)
 }
 
 var (
@@ -672,9 +674,17 @@ func judge(links []link, gone bool) origin {
 		return origin{tier: config.TierCritical, reasons: []string{why, vouchNote(me)}}
 	}
 
+	// A coding agent installed with npm, run from a terminal (see
+	// agents.go): its Node.js and its own files may be in folders you can
+	// write to.
+	npm := npmAgentRun(links)
+
 	// 1. Anything in the chain that nobody vouches for.
 	for i := range links {
 		l := &links[i]
+		if npm.covers(links, i) && l.foreign == "" {
+			continue
+		}
 		by := ""
 		if i > 0 {
 			by = me.name + " was started by "
@@ -693,6 +703,14 @@ func judge(links []link, gone bool) origin {
 		case l.code == codeInput && l.terminal == "":
 			return critical(by + l.name + " running commands that were piped into it (the \"curl … | sh\" way of installing things): nobody vouches for those")
 		}
+	}
+
+	// A coding agent at work (see agents.go).
+	if npm != nil {
+		return npm.origin(links)
+	}
+	if o, ok := agentOrigin(links); ok {
+		return o
 	}
 
 	// 2. Who asked: the first program in its own right (req), and whether a
@@ -779,7 +797,7 @@ func judge(links []link, gone bool) origin {
 // and the decoy's real app didn't.
 func (c *Classifier) byOrigin(image, name string, pid uint32, sig *provenance.Result, sigNote string) (Verdict, bool) {
 	o := trace(image, pid)
-	return Verdict{Tier: o.tier, Ignored: o.ignored, Builtin: o.ignored, Reasons: o.reasons}, true
+	return Verdict{Tier: o.tier, Ignored: o.ignored, Builtin: o.ignored, Reasons: o.reasons, Agent: o.agent, NoStop: o.noStop}, true
 }
 
 // sweepsAllowed reports whether this reader may go through many apps' data:

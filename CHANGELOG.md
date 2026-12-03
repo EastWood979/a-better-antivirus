@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+**Coding agents can do their work**
+
+- An AI coding agent reads and searches your files all day, and so do the shells and tools it starts: to ABA that
+  looked like a stealer going through your baits, and on Strict it was frozen. Now the agents ABA knows (Claude
+  Code, the Claude app, Codex, Cursor, VS Code, Windsurf, Antigravity, T3 Code, Zed) are recognized by their
+  publisher's code signature: on macOS the Developer ID team and the program's signing identifier, on Windows the
+  certificate's name and the product name in the program's version information, on Linux the package that
+  installed them. Never by name or folder. Their reads, and those of a shell or tool they started, are only noted
+  quietly, never frozen at any level, and may go through several apps' data.
+- The trust doesn't stretch: anything unsigned between the agent and the read (a project's script, a `python -c`
+  one-liner, a program from your folders), an agent started by something untrusted, a command-line agent started in
+  the background, and an agent made to run someone else's code (as Node.js on a foreign script, with a debugger port
+  or a slipped-in library) are judged exactly as before. An agent that goes to rewrite or delete your documents in
+  two folders is still stopped as ransomware.
+- Codex, Claude Code and Gemini CLI installed with `npm install -g` can't be checked by a signature: started from a
+  terminal you typed into, they get a warning that never freezes them. From a project's own `node_modules`, or
+  started by `npm start` or a script, they're judged as before.
+- Which programs, how each was checked, and what this can't cover: docs/coding-agents.md.
+
 **A new logo**
 
 - ABA's icon is now a green web, ABA's traps, with a red virus caught on it, instead of the ice-blue pentagon:

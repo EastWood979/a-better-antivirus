@@ -194,7 +194,7 @@ func judgeSignature(ci codesignInfo, verified bool, verifyErr string) Result {
 		return Result{Error: "ad-hoc signature (no developer)"}
 	}
 	leaf := ci.authority[0]
-	r := Result{Signed: true}
+	r := Result{Signed: true, ID: ci.identifier}
 	switch {
 	case (leaf == "Software Signing" || leaf == "macOS Software Signing") && len(ci.authority) > 1 && ci.authority[len(ci.authority)-1] == "Apple Root CA":
 		// (macOS 26 calls it "macOS Software Signing".)

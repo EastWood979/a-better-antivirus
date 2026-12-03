@@ -294,7 +294,7 @@ func (e *Engine) Configure(cfg *config.Config, st *config.State) {
 	e.cfg = cfg
 	e.classifier = &classify.Classifier{Env: classify.DefaultEnv(), Ignore: cfg.Ignore,
 		Hash: e.Ops.Hash, CommandLine: e.Ops.CommandLine, UserSession: e.userSession,
-		Ancestors: e.liveAncestors, Verify: e.Ops.Verify}
+		Ancestors: e.liveAncestors, Verify: e.Ops.Verify, Environ: procinfo.Environ, Product: provenance.ProductName}
 	e.index = baits.Index(st)
 	e.baitNames = map[string]string{}
 	e.baitOwners = map[string]string{}
@@ -498,8 +498,9 @@ func (e *Engine) DecideInstantOpWhy(pid uint32, path string, op detect.Op) (bool
 		}
 	}
 	// Going to overwrite your documents in a second folder: held here, in
-	// the open, whatever it is (see wreck).
-	if op == detect.OpWrite && !exempt && !elevated && !classify.OSVendorSigned(sig) {
+	// the open, whatever it is (see wreck), a coding agent too: it may read
+	// everything, not rewrite your documents folder after folder.
+	if op == detect.OpWrite && (!exempt || v.NoStop) && !elevated && !classify.OSVendorSigned(sig) {
 		if wrecked := e.wreck(pid, baitID, path, time.Now()); len(wrecked) >= wreckFolders {
 			v = e.wreckVerdict(v, wrecked, "write")
 		}
@@ -562,6 +563,10 @@ func (e *Engine) DecideInstantOpWhy(pid uint32, path string, op detect.Op) (bool
 		// See actionsFor in handle, which also counts a script's deletes.
 		done(false)
 		return false, fmt.Sprintf("%s is %s; deleting a bait isn't stopped inside the open for it", image, v.Tier)
+	}
+	if v.NoStop {
+		done(false)
+		return false, fmt.Sprintf("%s is %s, a coding agent at work (%s): never frozen", image, v.Tier, v.Agent)
 	}
 	if !config.Has(cfg.ActionsFor(v.Tier, time.Now()), config.ActionFreeze) {
 		done(false)
@@ -874,10 +879,12 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 	if access == "mine" {
 		hit.Name, hit.Path = MinerTrapName, MinePlace(oa.Mine)
 	}
-	if inc := e.incidents[oa.PID]; !instant && inc != nil && len(swept) >= sweepApps && (inc.alert.Tier != config.TierCritical || inc.alert.Verdict.KeepRunning) {
+	if inc := e.incidents[oa.PID]; !instant && inc != nil && len(swept) >= sweepApps && !inc.alert.Verdict.NoStop &&
+		(inc.alert.Tier != config.TierCritical || inc.alert.Verdict.KeepRunning) {
 		// It started out looking harmless (or as the browser you're using,
 		// left running) and has now read several apps' data: handle it again
-		// as a sweep, with the full response.
+		// as a sweep, with the full response. (Not a coding agent at work:
+		// going through your files is its job, see classify's agents.go.)
 		delete(e.incidents, oa.PID)
 	}
 	if inc := e.incidents[oa.PID]; !instant && inc != nil && len(wrecked) >= wreckFolders && !inc.wrecked &&
@@ -1024,7 +1031,7 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 	ownerWait := ref.Unadopted && !isSweep && !evading && !trap && cls.OwnerCandidate(image, ref)
 	if instant {
 		latency = time.Since(oa.Time)
-	} else if canTouch && !ownerWait && config.Has(actionsFor(pre.Tier), config.ActionFreeze) {
+	} else if canTouch && !ownerWait && config.Has(keepGoing(actionsFor(pre.Tier), pre), config.ActionFreeze) {
 		if !tryFreeze() {
 			if claimedNow() {
 				return // the instant path froze it and reports it
@@ -1095,7 +1102,8 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 	// Documents back file by file, which looks the same from here.
 	// (A script host's signature says nothing about the script: Windows'
 	// own PowerShell deleting folder after folder is judged like any other.)
-	if isWreck && !cls.SweepExempt(image, oa.PID, &sig) && (scripted || !classify.OSVendorSigned(sig)) {
+	// (A coding agent may go through everything, not rewrite it: see above.)
+	if isWreck && (v.NoStop || !cls.SweepExempt(image, oa.PID, &sig)) && (scripted || !classify.OSVendorSigned(sig)) {
 		v = e.wreckVerdict(v, wrecked, access)
 	}
 	if access == "swap" {
@@ -1237,7 +1245,7 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 	if startedAs != "" {
 		v.Reasons = append(v.Reasons, "its file was renamed after it started (it was started as "+startedAs+")")
 	}
-	acts := actionsFor(v.Tier)
+	acts := keepGoing(actionsFor(v.Tier), v)
 	if v.DecoyOwner {
 		acts = nil
 	}
@@ -2647,6 +2655,17 @@ func mineVerdict(m *detect.Mine, image string, system bool) classify.Verdict {
 	}
 	reasons = append(reasons, "mining on purpose? Then this is your own miner, caught by ABA's miner trap: turn the trap off with `aba miners off`, then let the program go (answer this alert \"It's mine\", or `aba resume` with its number)")
 	return classify.Verdict{Tier: config.TierCritical, Reasons: reasons}
+}
+
+// keepGoing is the response acts for verdict v, less everything that would
+// stop the program or cut it off when v says never to (a coding agent at
+// work, classify.Verdict NoStop): at any protection level, Strict and your
+// own included, it's only noted or told.
+func keepGoing(acts []config.Action, v classify.Verdict) []config.Action {
+	if !v.NoStop {
+		return acts
+	}
+	return without(acts, config.ActionFreeze, config.ActionKill, config.ActionBlockProgram, config.ActionIsolate, config.ActionDisableAdapters)
 }
 
 // without is acts minus drop.

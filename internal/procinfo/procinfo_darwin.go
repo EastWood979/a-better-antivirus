@@ -183,6 +183,54 @@ func parseProcArgs(b []byte) ([]string, error) {
 	return args, nil
 }
 
+// Environ returns the environment a process was started with (NAME=value),
+// or nil if it can't be read. Only root (or the process's own user) may.
+func Environ(pid uint32) []string {
+	b, err := unix.SysctlRaw("kern.procargs2", int(pid))
+	if err != nil {
+		return nil
+	}
+	return parseProcEnv(b)
+}
+
+// parseProcEnv reads the environment that follows the arguments in
+// kern.procargs2 (see parseProcArgs).
+func parseProcEnv(b []byte) []string {
+	args, err := parseProcArgs(b)
+	if err != nil {
+		return nil
+	}
+	argc := int(binary.LittleEndian.Uint32(b[:4]))
+	if len(args) < argc {
+		return nil
+	}
+	rest := b[4:]
+	i := bytes.IndexByte(rest, 0)
+	rest = rest[i:]
+	for len(rest) > 0 && rest[0] == 0 {
+		rest = rest[1:]
+	}
+	for n := 0; n < argc; n++ {
+		j := bytes.IndexByte(rest, 0)
+		if j < 0 {
+			return nil
+		}
+		rest = rest[j+1:]
+	}
+	var env []string
+	for len(rest) > 0 {
+		j := bytes.IndexByte(rest, 0)
+		if j <= 0 {
+			break // (an empty string ends it; what follows is padding and the path again)
+		}
+		if kv := string(rest[:j]); strings.Contains(kv, "=") {
+			env = append(env, kv)
+		}
+		rest = rest[j+1:]
+	}
+	return env
+}
+
 // CommandLine returns the process command line, the way you'd type it.
 func CommandLine(pid uint32) (string, error) {
 	args, err := Args(pid)

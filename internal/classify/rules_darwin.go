@@ -267,6 +267,8 @@ type procView struct {
 	Started  func(pid uint32) int64 // 0 once it's gone
 	Verify   func(path string) provenance.Result
 	RootOnly func(path string) bool
+	Environ  func(pid uint32) []string // NAME=value
+	Resolve  func(path string) string  // with its links followed
 }
 
 var view = procView{
@@ -291,6 +293,16 @@ var view = procView{
 		ok, _ := provenance.RootOnly(path)
 		return ok
 	},
+	Environ: procinfo.Environ,
+	Resolve: resolve,
+}
+
+// resolve is path with its links followed (path itself if that fails).
+func resolve(path string) string {
+	if r, err := filepath.EvalSymlinks(path); err == nil {
+		return r
+	}
+	return path
 }
 
 // How a shell or interpreter got the code it runs.
@@ -590,8 +602,10 @@ func makeCode(args []string, cwd string) (string, int) {
 type origin struct {
 	tier    config.Tier
 	reasons []string
-	ignored bool // never reported: Spotlight, Time Machine, an antivirus scanner
-	sweeps  bool // may go through many apps' data without being taken for a stealer
+	ignored bool   // never reported: Spotlight, Time Machine, an antivirus scanner
+	sweeps  bool   // may go through many apps' data without being taken for a stealer
+	agent   string // the coding agent behind it (see agents.go)
+	noStop  bool   // never frozen or cut off, whatever its tier (a coding agent at work)
 }
 
 var (
@@ -698,9 +712,16 @@ func judge(links []link, gone bool) origin {
 		return origin{tier: config.TierCritical, reasons: []string{why, vouchNote(me)}}
 	}
 
+	// A coding agent installed with npm, run from a terminal (see
+	// agents.go): its Node.js and its own files can't have a signature.
+	npm := npmAgentRun(links)
+
 	// 1. Anything in the chain without a valid signature.
 	for i := range links {
 		l := &links[i]
+		if npm.covers(links, i) {
+			continue
+		}
 		by := ""
 		if i > 0 {
 			by = me.name + " was started by "
@@ -717,6 +738,14 @@ func judge(links []link, gone bool) origin {
 		case l.code == codeInput && l.terminal == "":
 			return critical(by + l.name + " running commands that were piped into it (the \"curl … | sh\" way of installing things, or an AppleScript fed to osascript): nobody vouches for those")
 		}
+	}
+
+	// A coding agent at work (see agents.go).
+	if npm != nil {
+		return npm.origin(links)
+	}
+	if o, ok := agentOrigin(links); ok {
+		return o
 	}
 
 	// 2. Who asked: the first program in its own right (req), and whether a
@@ -807,7 +836,7 @@ func judge(links []link, gone bool) origin {
 // rules and the decoy's real app didn't.
 func (c *Classifier) byOrigin(image, name string, pid uint32, sig *provenance.Result, sigNote string) (Verdict, bool) {
 	o := trace(image, pid)
-	return Verdict{Tier: o.tier, Ignored: o.ignored, Builtin: o.ignored, Reasons: o.reasons}, true
+	return Verdict{Tier: o.tier, Ignored: o.ignored, Builtin: o.ignored, Reasons: o.reasons, Agent: o.agent, NoStop: o.noStop}, true
 }
 
 // sweepsAllowed reports whether this reader may go through many apps' data:

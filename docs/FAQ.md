@@ -36,6 +36,14 @@ with `aba ignore add "<path>" --signer <publisher>`.
 If a well-known program trips ABA, please [tell us](https://github.com/vulnix0x4/a-better-antivirus/issues/new?template=false_positive.yml):
 those usually become a built-in rule.
 
+### Will ABA stop my coding agent (Claude Code, Codex, Cursor, VS Code…)?
+
+No. The coding agents ABA knows are recognized by their publisher's code signature, and their reads (and those of
+the shells and tools they start) are only noted quietly, at every protection level. Codex, Claude Code and Gemini
+CLI installed with `npm install -g` get a warning instead, when you start them from a terminal, and are never
+frozen either. Something unsigned between the agent and the read (a project's script, say) is still judged on its
+own: see [Coding agents](coding-agents.md).
+
 ### My antivirus or VirusTotal flags ABA. Is it safe?
 
 A few engines sometimes flag new ABA releases. ABA does things that look odd out of context: it watches files,

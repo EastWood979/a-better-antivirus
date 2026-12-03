@@ -253,6 +253,16 @@ func Args(pid uint32) ([]string, error) {
 	return strings.Split(string(b), "\x00"), nil
 }
 
+// Environ returns the environment a process was started with (NAME=value),
+// or nil if it can't be read.
+func Environ(pid uint32) []string {
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(int(pid)) + "/environ")
+	if err != nil || len(b) == 0 {
+		return nil
+	}
+	return strings.Split(strings.TrimRight(string(b), "\x00"), "\x00")
+}
+
 // CommandLine returns the process command line, the way you'd type it.
 //
 // A short-lived reader (tar, cat) has often exited by the time its read is

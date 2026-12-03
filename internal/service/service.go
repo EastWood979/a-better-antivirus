@@ -486,7 +486,7 @@ func (s *server) InjectedCode(pid uint32) (string, bool)   { return procinfo.Inj
 func (s *server) BlockProgram(path string) error           { return netguard.BlockProgram(path) }
 func (s *server) Isolate() error                           { return s.isolate() }
 func (s *server) DisableAdapters() ([]string, error)       { return netguard.DisableAdapters() }
-func (s *server) Ancestors(pid uint32) []procinfo.Ancestor { return procinfo.Ancestors(pid, 6) }
+func (s *server) Ancestors(pid uint32) []procinfo.Ancestor { return procinfo.Ancestors(pid, 8) }
 func (s *server) Siblings(pid uint32) []procinfo.Ancestor {
 	return procinfo.Siblings(pid, time.Minute)
 }
