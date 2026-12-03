@@ -303,8 +303,10 @@ func parseNum(s string) uint64 {
 	return v
 }
 
-// BaitQuery is the XPath subscription filter for bait access events.
-const BaitQuery = "*[System[EventID=4663]]"
+// BaitQuery is the XPath subscription filter for bait access events, and
+// the registry changes the Defender watch looks at (4657: see package
+// defblind).
+const BaitQuery = "*[System[(EventID=4663 or EventID=4657)]]"
 
 var procEvtQuery = wevtapi.NewProc("EvtQuery")
 

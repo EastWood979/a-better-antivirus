@@ -195,6 +195,9 @@ type Engine struct {
 	takeWait              time.Duration        // the same, when it went to delete or overwrite the fake's files
 	snapWait              time.Duration        // how long to wait for a browser's update-snapshot copy (see snapshot.go)
 	snapUsed              map[string]time.Time // update-snapshot copies that have explained a read, and when (under mu)
+
+	blindSeen  map[string]time.Time  // changes the Defender watch reported lately, by key (see blind.go; under mu)
+	blindCases map[string]*blindCase // its alerts that a program's next changes join (under mu)
 }
 
 // mark notes that a process did something only evasion explains.
@@ -747,7 +750,15 @@ func (e *Engine) touchCount(oa *detect.Access, quiet bool) {
 
 // HandleAccess processes one bait access that a watcher reports after the
 // fact (on Windows, a Security 4663 event): the program isn't held.
-func (e *Engine) HandleAccess(oa *detect.Access) { e.handle(oa, nil) }
+func (e *Engine) HandleAccess(oa *detect.Access) {
+	if oa.Op == detect.OpBlind {
+		if oa.Blind != nil {
+			e.handleBlind(oa)
+		}
+		return
+	}
+	e.handle(oa, nil)
+}
 
 // handle processes a bait access. preFrozen is non-nil when the reader was
 // already frozen by the instant path, the moment it opened the bait.

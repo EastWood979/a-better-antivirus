@@ -23,6 +23,7 @@ import (
 	"github.com/vulnix0x4/a-better-antivirus/internal/alerts"
 	"github.com/vulnix0x4/a-better-antivirus/internal/baits"
 	"github.com/vulnix0x4/a-better-antivirus/internal/config"
+	"github.com/vulnix0x4/a-better-antivirus/internal/defblind"
 	"github.com/vulnix0x4/a-better-antivirus/internal/detect"
 	"github.com/vulnix0x4/a-better-antivirus/internal/evtlog"
 	"github.com/vulnix0x4/a-better-antivirus/internal/instant"
@@ -134,6 +135,8 @@ type watchers struct {
 	recDirs  map[string]string
 	recBusy  map[string]time.Time
 	recCount map[string]*recCounter
+
+	blind *defblind.Watcher // the Defender watch (defender_windows.go)
 }
 
 // recCounter counts one folder's audited opens in the current hour.
@@ -154,6 +157,7 @@ func (s *server) initWatchers() {
 	s.watch = &instant.Watcher{Self: uint32(os.Getpid()), OnOpen: s.onOpen, OnGhost: s.onGhost, OnBlocked: s.onBlocked,
 		Suspect: s.suspect, Logf: s.log.Printf}
 	s.admit = s.admitAudited
+	s.initDefenderWatch()
 }
 
 // suspect names, among the programs paused inside an open of a bait, one
@@ -249,6 +253,7 @@ func (s *server) startWatching(ctx context.Context) {
 	}
 	events := make(chan string, 1024)
 	go s.subscribeLoop(ctx, events)
+	s.startDefenderWatch(ctx)
 	go func() {
 		for {
 			select {
@@ -268,8 +273,14 @@ func (s *server) heard(ctx context.Context, x string) {
 	if err != nil {
 		return
 	}
+	if s.blindEvent(ev) {
+		return
+	}
 	oa, ok := ev.AsObjectAccess()
 	if !ok {
+		return
+	}
+	if s.blindAccess(oa) {
 		return
 	}
 	// An open of a real store's file, for the flight recorder: it goes there
@@ -693,6 +704,7 @@ func (s *server) saveBookmark() {
 // detectionHealth checks what Windows needs switched on for bait reads to be
 // noticed at all: the system audit policy.
 func (s *server) detectionHealth(startup bool, add func(name string, ok bool, detail string)) {
+	defer s.defenderHealth(startup, add)
 	if changed, err := winsec.EnsureFileSystemAudit(); err != nil {
 		add("File auditing", false, err.Error())
 	} else {

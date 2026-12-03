@@ -263,7 +263,7 @@ func RenderStatus(d StatusData) string {
 func actionTag(a config.Action) string {
 	return map[config.Action]string{config.ActionFreeze: "frozen", config.ActionBlockProgram: "internet cut",
 		config.ActionKill: "killed", config.ActionIsolate: platform.Capital(platform.PC) + " isolated", config.ActionDisableAdapters: "adapters off",
-		config.ActionLeftRunning: "left running"}[a]
+		config.ActionLeftRunning: "left running", config.ActionPutBack: "put back"}[a]
 }
 
 // AlertTable renders a compact list of alerts.

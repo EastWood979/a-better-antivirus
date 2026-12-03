@@ -438,6 +438,8 @@ func (s *Source) row(a *alerts.Alert) AlertRow {
 		r.Icon = "quiet"
 	case r.Category == CategoryMiner, r.Category == CategoryClipper, r.Category == CategoryStealer:
 		r.Icon = r.Category
+	case r.Category == CategoryDefender && a.Process != nil:
+		r.Icon = CategoryStealer
 	default:
 		r.Icon = "system"
 	}
@@ -453,6 +455,11 @@ func rowLine(a *alerts.Alert, r AlertRow) string {
 		return "Hidden miner. Walked into the fake pool."
 	case r.Category == CategoryClipper:
 		return "Clipper. Swapped an address you copied."
+	case r.Category == CategoryDefender && r.Outcome != OutcomeTrusted && r.Outcome != OutcomeNoted:
+		if a.Did(config.ActionPutBack) {
+			return "Blinded Defender. Put back."
+		}
+		return "Changed Defender's or a browser's protection."
 	case r.Outcome == OutcomeNoted:
 		return "Looked legitimate. Noted quietly."
 	case r.Outcome == OutcomeTrusted:
@@ -505,6 +512,8 @@ func category(a *alerts.Alert) string {
 		return CategoryClipper
 	case a.Kind == alerts.KindTamper:
 		return CategoryTamper
+	case a.Kind == alerts.KindDefender:
+		return CategoryDefender
 	case a.Process != nil && (a.Kind == alerts.KindRead || a.Kind == alerts.KindWrite || a.Kind == alerts.KindDelete || a.Kind == alerts.KindPassword):
 		return CategoryStealer
 	}

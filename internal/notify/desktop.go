@@ -274,6 +274,27 @@ func ShowPopup(a *alerts.Alert, cli string) {
 			icon = mbIconError
 		}
 		messageBox(title, body, mbOK|icon)
+	case frozen && a.Kind == alerts.KindDefender:
+		// It hid itself from Defender, or switched the browser's password
+		// protection off: what it changed is put back already.
+		text := body + "\n" + a.ExeName() + " was frozen after it changed Defender's or the browser's protection. Stealers do that right after they get administrator rights.\n\n" +
+			"Kill it?\n" +
+			"Yes = Kill it (recommended)\n" +
+			"No = It's mine: unfreeze it (this time only; make the change again yourself if you meant it)\n" +
+			"Cancel = Decide later (it stays frozen)" + warnings(a)
+		if isolated {
+			text += "\n\nYour " + platform.PC + " is isolated from the network. When it's safe, run `aba release` as admin."
+		}
+		switch messageBox(title, text, mbYesNoCancel|mbIconError) {
+		case idYes:
+			if cli != "" {
+				RunElevated(cli, "kill", a.ID)
+			}
+		case idNo:
+			if cli != "" {
+				RunElevated(cli, "resume", a.ID)
+			}
+		}
 	case frozen:
 		// "Is it yours?" is the wrong question here: people who ran a cracked
 		// game or a "free Nitro" tool did start it themselves. Ask whether it
@@ -315,6 +336,27 @@ func ShowPopup(a *alerts.Alert, cli string) {
 		}
 	case a.Kind == alerts.KindDecoyRetired || a.Process == nil || a.Process.Image == "":
 		messageBox(title, body, mbOK|mbIconInfo)
+	case a.Kind == alerts.KindDefender:
+		// Nothing was done to it: was the change yours?
+		icon := uint32(mbIconWarning)
+		if a.Tier == config.TierCritical {
+			icon = mbIconError
+		}
+		ask := "\nDid you (or an app you allowed) make this change?\n\n"
+		forGood := trust.ForGood(a)
+		if forGood {
+			ask += "Yes = It was me: trust " + a.ExeName() + " for this, no more alerts about it\n"
+		} else {
+			ask += "Yes = It was me (just this once)\n"
+		}
+		ask += "No = Not sure: keep alerting (review later with `aba alerts`)"
+		if messageBox(title, body+ask, mbYesNo|icon) == idYes && cli != "" {
+			if forGood {
+				RunElevated(cli, "trust", a.ID)
+			} else {
+				RunElevated(cli, "trust", "--once", a.ID)
+			}
+		}
 	default:
 		// Nothing was done to it: one click to say it's yours.
 		icon := uint32(mbIconWarning)
@@ -433,6 +475,8 @@ func accessVerb(access string) string {
 		return "swapped the address on"
 	case "mine":
 		return "tried to mine at"
+	case "change":
+		return "changed"
 	case "password":
 		return "went for"
 	}

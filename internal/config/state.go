@@ -17,10 +17,13 @@ import (
 type State struct {
 	Baits         map[string]*BaitState `json:"baits"`
 	AuditOriginal *uint32               `json:"auditOriginal,omitempty"` // File System audit flags before install
-	Bookmark      string                `json:"bookmark,omitempty"`      // event log position
-	Isolation     *Isolation            `json:"isolation,omitempty"`
-	Blocked       []BlockedProgram      `json:"blocked,omitempty"`
-	Frozen        []FrozenProcess       `json:"frozen,omitempty"`
+	// RegistryAuditOriginal: the Registry audit flags before the Defender
+	// watch turned success auditing on (Windows), for uninstall.
+	RegistryAuditOriginal *uint32          `json:"registryAuditOriginal,omitempty"`
+	Bookmark              string           `json:"bookmark,omitempty"` // event log position
+	Isolation             *Isolation       `json:"isolation,omitempty"`
+	Blocked               []BlockedProgram `json:"blocked,omitempty"`
+	Frozen                []FrozenProcess  `json:"frozen,omitempty"`
 	// Pending: processes frozen while ABA still decides about them (a long
 	// signature check), no alert yet. A service that stops meanwhile lets
 	// them go when it starts again (no verdict, nothing to hold them for).

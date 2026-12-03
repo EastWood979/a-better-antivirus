@@ -249,8 +249,12 @@ const (
 	CategoryMiner   = "miner"   // logged in at the miner trap's fake pool
 	CategoryClipper = "clipper" // swapped the bait wallet address on the clipboard
 	CategoryTamper  = "tamper"  // tried to switch part of ABA off
-	CategoryBait    = "bait"    // a bait went missing, lost its tripwire, was retired
-	CategoryTest    = "test"    // `aba test`
+	// CategoryDefender: blinded Defender or a browser's own protection (an
+	// exclusion, Defender switched off, App-Bound Encryption off, a file
+	// in a browser's install folder).
+	CategoryDefender = "defender"
+	CategoryBait     = "bait" // a bait went missing, lost its tripwire, was retired
+	CategoryTest     = "test" // `aba test`
 )
 
 // How an alert ended (or stands).

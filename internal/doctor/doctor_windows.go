@@ -5,6 +5,7 @@ import (
 
 	"github.com/vulnix0x4/a-better-antivirus/internal/baits"
 	"github.com/vulnix0x4/a-better-antivirus/internal/config"
+	"github.com/vulnix0x4/a-better-antivirus/internal/defblind"
 	"github.com/vulnix0x4/a-better-antivirus/internal/sysenv"
 	"github.com/vulnix0x4/a-better-antivirus/internal/winsec"
 )
@@ -31,14 +32,31 @@ func checkDetection(admin bool, st *config.State, add func(l Level, name, detail
 			}
 		}
 	}
+	// The Defender watch, as the service last found it (it puts its audit
+	// rules back itself).
+	if st != nil {
+		for _, h := range st.Health {
+			if h.Name == "Defender watch" {
+				if h.OK {
+					add(OK, "Defender watch", h.Detail, "")
+				} else {
+					add(Warning, "Defender watch", h.Detail, "aba doctor --fix")
+				}
+			}
+		}
+	}
 }
 
 // fixDetection puts right what checkDetection looks at, and says what it did.
 func fixDetection() []string {
+	var out []string
 	if _, err := winsec.EnsureFileSystemAudit(); err == nil {
-		return []string{"file auditing is on"}
+		out = append(out, "file auditing is on")
 	}
-	return nil
+	if problem, _ := defblind.EnsureAudit(true); problem == "" {
+		out = append(out, "the Defender watch's audit rules are in place")
+	}
+	return out
 }
 
 // syncTools are sync and backup programs (process name, lowercase -> product):

@@ -1340,5 +1340,7 @@ export default {
  "locked.notice": "ABA hat Ihnen etwas mitzuteilen",
  "locked.seeIt": "Ein Administrator kann ABA öffnen, um zu sehen, worum es geht.",
  "go:Ransomware undo was turned off": "Die Ransomware-Wiederherstellung wurde ausgeschaltet",
- "go:File auditing was switched off": "Die Dateiüberwachung wurde ausgeschaltet"
+ "go:File auditing was switched off": "Die Dateiüberwachung wurde ausgeschaltet",
+ "go:Blinded Defender. Put back.": "Hat Defender blind gemacht. Rückgängig gemacht.",
+ "go:Changed Defender's or a browser's protection.": "Hat den Schutz von Defender oder eines Browsers geändert."
 };

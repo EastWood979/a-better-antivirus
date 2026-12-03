@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+**A stealer that blinds Defender or your browser first is caught, and what it changed is put back (Windows)**
+
+- Right after a stealer gets administrator rights, it often makes room for itself: it adds an exclusion to
+  Defender (its own folder, or the whole drive), tries to switch Defender's real-time protection off, switches off
+  your browser's App-Bound Encryption (the protection that keeps other programs from decrypting Chrome's or Edge's
+  saved passwords and cookies) with a policy value, or drops a program into the browser's install folder. Defender
+  lets an administrator add exclusions without a word, even with Tamper Protection on. ABA now watches for all
+  four: Defender's own log of its setting changes, the policy keys, and the browsers' install folders.
+- ABA names the program behind the change, not the PowerShell or reg.exe it had do the job: Windows' log of WMI
+  calls names the program behind Add-MpPreference, and the Security log names the one that set a policy value or
+  wrote into a browser's folder (ABA adds the audit rules for that, and removes them when it's uninstalled).
+- If what's behind it is a program nothing vouches for (unsigned, in your folders or anywhere outside Windows), or
+  it got administrator rights through a way around the prompt, it's frozen with the tool it used, cut off from the
+  internet, and the change is put back: the exclusion removed, the policy value deleted, the dropped file moved
+  aside into ABA's evidence folder. A change Tamper Protection stopped isn't touched (nothing took), but the
+  program that tried is still caught.
+- If it was you at an administrator console, a part of Windows (Windows Security, Group Policy, an installer) or a
+  signed app (developer tools exclude their projects on purpose), ABA only tells you, with how to undo it
+  yourself, and you can trust the app from the alert.
+- Not done: what an excluded folder holds isn't treated as suspect on its own, and a policy set through a remote
+  WMI call is named as Windows' WMI host (a warning, not a freeze).
+
 **A Mac stealer's fake password window is frozen before you can type in it (macOS)**
 
 - Atomic (AMOS), Poseidon, Odyssey, Banshee and their relatives all start the same way: a window that looks like

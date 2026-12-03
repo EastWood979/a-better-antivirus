@@ -213,3 +213,43 @@ func TestLineageKeepsASurrogatesCommandLine(t *testing.T) {
 		t.Fatalf("a process the record never heard start: %+v", got)
 	}
 }
+
+// StartOf names the process that had a PID at a moment (reg.exe, which set
+// a policy value and left): it waits once for reports still on their way,
+// and never names one of two that may both have had the PID then.
+func TestStartOf(t *testing.T) {
+	const reg = `C:\Windows\System32\reg.exe`
+	r := New()
+	r.now = func() time.Time { return at(13) }
+	waited := 0
+	r.Began(at(0), func(time.Duration) bool {
+		waited++
+		// (reg.exe's start and exit arrive while StartOf waits)
+		r.StartedSeq(700, 500, at(12), reg, 50, 41)
+		r.Exited(700, at(12), at(12.05))
+		return true
+	})
+	start, img, ok := r.StartOf(700, at(12.02))
+	if !ok || img != reg || !start.Equal(at(12)) || waited != 1 {
+		t.Fatalf("StartOf = %v %q %v (waited %d)", start, img, ok, waited)
+	}
+	// Known at once: no wait.
+	if _, _, ok := r.StartOf(700, at(12.02)); !ok || waited != 1 {
+		t.Fatalf("second ask: ok %v, waited %d", ok, waited)
+	}
+	// Long ago: never waited for.
+	r.now = func() time.Time { return at(60) }
+	if _, _, ok := r.StartOf(999, at(12)); ok || waited != 1 {
+		t.Fatalf("unknown pid: ok %v, waited %d", ok, waited)
+	}
+	// Running, but the record may have missed its exit and a newer one's
+	// start: not sure.
+	r.Started(500, 100, at(1), bigo)
+	if _, img, ok := r.StartOf(500, at(15)); !ok || img != bigo {
+		t.Fatalf("running launcher: %q %v", img, ok)
+	}
+	r.Lost(at(20), at(30), "Windows dropped 3 of its reports")
+	if _, _, ok := r.StartOf(500, at(40)); ok {
+		t.Fatal("named a process the record can't be sure of")
+	}
+}

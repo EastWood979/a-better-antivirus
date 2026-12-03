@@ -51,6 +51,12 @@ const (
 	// unlock-keychain; see classify's prompt_darwin.go). Path is empty and
 	// Password says what happened.
 	OpPassword
+	// OpBlind: blinded Defender or a browser's own protection: added a
+	// Defender exclusion, switched part of Defender off, switched a
+	// browser's App-Bound Encryption off, or put a program nothing vouches
+	// for into a browser's install folder (see package defblind). Path is
+	// empty and Blind says what it did.
+	OpBlind
 )
 
 // Password is what a program caught by the fake-password-window trap did.
@@ -94,6 +100,30 @@ type Mine struct {
 	Algo     []string
 }
 
+// Blind is what a program caught by the Defender watch changed.
+type Blind struct {
+	Kind string // defblind.Kind: "exclusion", "protection", "abe", "browser-file"
+	// Key says which setting or file it is, the same way whichever of
+	// Windows' reports ABA heard it from (so one change is one line).
+	Key    string
+	Target string // what it's about: the excluded folder, the setting, the browser, the file
+	What   string // the change in a few words: "added a Defender exclusion for the folder C:\evil"
+	// Setting is where Windows keeps it (the registry value, or the file).
+	Setting string
+	// Blocked: Defender's Tamper Protection stopped it. The attempt is the
+	// evidence.
+	Blocked bool
+	// Strong: nothing legitimate on a home PC does this (a browser's
+	// App-Bound Encryption switched off, a file in its install folder):
+	// critical even when the program can't be named.
+	Strong bool
+	// How says how ABA knows which program did it ("" when it doesn't).
+	How string
+	// Undo puts the change back as it was, and says what it did. Nil when
+	// there's nothing to undo (Tamper Protection blocked it).
+	Undo func() (string, error)
+}
+
 // Access is one program touching one bait.
 type Access struct {
 	Time time.Time // when it happened
@@ -104,6 +134,12 @@ type Access struct {
 	Alias string
 
 	PID uint32
+	// Created is when that process started (a FILETIME), where the watcher
+	// knows it (0 otherwise): a program that has exited by the time the
+	// engine looks is still traced back through ABA's record of what
+	// started what, and its PID, perhaps someone else's by then, is never
+	// touched.
+	Created int64
 	// Image is the program's executable as the watcher reported it ("" if it
 	// didn't). While the process is alive the engine asks the operating
 	// system which file is really running, and goes by that.
@@ -125,4 +161,5 @@ type Access struct {
 	Swap     *Swap     // OpSwap only
 	Mine     *Mine     // OpMine only
 	Password *Password // OpPassword only
+	Blind    *Blind    // OpBlind only
 }

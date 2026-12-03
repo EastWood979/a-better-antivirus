@@ -65,6 +65,20 @@ var providers = []etw.Provider{
 	{GUID: dnsClient, Level: 5, EventIDs: []uint16{evDNSDone}},
 }
 
+// Tap is another of Windows' providers in ABA's session, for another part
+// of ABA (Windows allows a program only so many sessions, and ABA reads one
+// at a time: see package etw): its events go to On, in the session's
+// callback, so On must be quick.
+type Tap struct {
+	Provider etw.Provider
+	On       func(e *etw.EventRecord)
+}
+
+var taps []Tap // (set before Watch starts)
+
+// AddTap adds t to the session Watch starts (call it before).
+func AddTap(t Tap) { taps = append(taps, t) }
+
 // watcher is the running session and what it has seen.
 type watcher struct {
 	s    *etw.Session
@@ -81,7 +95,16 @@ type watcher struct {
 // Watch keeps r from Windows' event tracing until ctx is done, or the
 // session fails. r says, all along, whether it's running.
 func Watch(ctx context.Context, r *Record, logf func(string, ...any)) error {
-	s, err := etw.Start(sessionName, providers)
+	all := append([]etw.Provider(nil), providers...)
+	for _, t := range taps {
+		all = append(all, t.Provider)
+	}
+	s, err := etw.Start(sessionName, all)
+	if err != nil && len(taps) > 0 {
+		// (A tap Windows won't enable mustn't cost the record.)
+		logf("network record: %v; starting without the other parts of ABA in it", err)
+		s, err = etw.Start(sessionName, providers)
+	}
 	if err != nil {
 		r.Stopped(time.Now(), "it couldn't start: "+err.Error())
 		return err
@@ -220,6 +243,12 @@ func (w *watcher) event(e *etw.EventRecord) {
 		}
 		if addrs := DNSAddrs(results); len(addrs) > 0 {
 			w.r.Resolved(at, e.Header.ProcessID, strings.TrimSuffix(strings.ToLower(name), "."), addrs)
+		}
+	default:
+		for _, t := range taps {
+			if t.Provider.GUID == e.Header.ProviderID {
+				t.On(e)
+			}
 		}
 	}
 }

@@ -39,6 +39,10 @@ const (
 	// KindPassword: a window asking for your password that isn't the
 	// system's, or a stealer checking or using the password (macOS).
 	KindPassword = "password"
+	// KindDefender: a program blinded Defender (an exclusion, its protection
+	// off) or a browser's own protection (App-Bound Encryption off, a file
+	// in its install folder): package defblind.
+	KindDefender = "defender"
 )
 
 // StatusNoted is the status of an alert ABA noted quietly: a read by a program
@@ -735,8 +739,8 @@ func Answers(a *Alert, st *config.State) []string {
 		if held {
 			out = append(out, "kill", "resume")
 		}
-	case a.Kind == KindRead || a.Kind == KindClipper || a.Kind == KindWrite || a.Kind == KindDelete:
-		if a.Process.Image == "" {
+	case a.Kind == KindRead || a.Kind == KindClipper || a.Kind == KindWrite || a.Kind == KindDelete || a.Kind == KindDefender:
+		if a.Process == nil || a.Process.Image == "" {
 			break
 		}
 		if held {
@@ -778,7 +782,17 @@ func Update(id string, fn func(*Alert)) (*Alert, error) {
 // Checklist is what to do after a critical detection.
 func Checklist(a *Alert) []string {
 	var steps []string
-	if a.Kind == KindMiner {
+	if a.Kind == KindDefender {
+		// It hid from Defender or opened the browser's passwords to other
+		// programs: what it came for is usually a stealer's job.
+		steps = []string{
+			"Kill it unless you know exactly what it is (Yes in the alert, or `aba kill` with the alert's number).",
+			"Open Windows Security > Virus & threat protection > Manage settings: check that real-time protection is on and that Exclusions lists nothing you don't recognise. ABA put back what it saw changed; look anyway.",
+			"Run a full Microsoft Defender scan, and an offline scan (Windows Security > Scan options > Microsoft Defender Offline scan): what the program hid may still be on this " + platform.PC + ".",
+			"From another device (your phone), change your passwords: email first, then banking and anything saved in this " + platform.PC + "'s browsers. Then use 'Sign out of all devices' where you can.",
+			platform.CleanupStep,
+		}
+	} else if a.Kind == KindMiner {
 		// A miner costs you electricity and speed, not data; but what
 		// brought it often brought a stealer too, and it comes back by
 		// itself if what starts it stays.

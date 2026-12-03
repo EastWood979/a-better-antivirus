@@ -61,6 +61,12 @@ var AllActions = []Action{ActionFreeze, ActionBlockProgram, ActionKill, ActionIs
 // using (its internet is cut instead, where that's configured).
 const ActionLeftRunning Action = "left-running"
 
+// ActionPutBack isn't a response you choose either: it's on record when ABA
+// undid what a program it caught changed (a Defender exclusion it added, a
+// browser protection it switched off, a file it put in a browser's
+// folder: package defblind). The detail says what was put back.
+const ActionPutBack Action = "put-back"
+
 // StarterBlocked starts the detail of a block-program action that cut off
 // what started a browser a stealer ran its code in, not the browser itself.
 const StarterBlocked = "what started it: "
@@ -93,6 +99,8 @@ func (a Action) Describe() string {
 		return "Disable network adapters (blunt fallback)"
 	case ActionLeftRunning:
 		return "Left it running: it's the browser you're using"
+	case ActionPutBack:
+		return "Put back what it changed"
 	}
 	return string(a)
 }
@@ -541,6 +549,8 @@ func (a Action) Verb() string {
 		return "turn off the network adapters"
 	case ActionLeftRunning:
 		return "leave it running"
+	case ActionPutBack:
+		return "put back what it changed"
 	}
 	return string(a)
 }
@@ -611,6 +621,11 @@ func (a Action) Done(detail string) string {
 			return "Left it running: " + detail
 		}
 		return "Left it running: it's the browser you're using"
+	case ActionPutBack:
+		if detail != "" {
+			return "Put it back: " + detail
+		}
+		return "Put back what it changed"
 	}
 	return string(a)
 }

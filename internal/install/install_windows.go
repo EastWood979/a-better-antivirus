@@ -16,6 +16,7 @@ import (
 
 	"github.com/vulnix0x4/a-better-antivirus/internal/baits"
 	"github.com/vulnix0x4/a-better-antivirus/internal/config"
+	"github.com/vulnix0x4/a-better-antivirus/internal/defblind"
 	"github.com/vulnix0x4/a-better-antivirus/internal/paths"
 	"github.com/vulnix0x4/a-better-antivirus/internal/people"
 	"github.com/vulnix0x4/a-better-antivirus/internal/procinfo"
@@ -71,7 +72,7 @@ func restoreSteps() []Step {
 			return "", err
 		}
 		return ClearRecorderRules(st.RecorderDirs)
-	}}}
+	}}, {Name: "Removing the Defender watch's audit rules", Soft: true, Run: defblind.Remove}}
 }
 
 // ClearRecorderRules takes the flight recorder's audit rule off dirs (and

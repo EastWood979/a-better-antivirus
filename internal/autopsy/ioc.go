@@ -57,6 +57,8 @@ const iocNote = "Written by A Better Antivirus for you to share if you choose. I
 func MakeIOC(a *alerts.Alert, home string) IOC {
 	out := IOC{Format: "aba-ioc/1", Generated: time.Now().UTC(), Detected: a.Time.UTC(), Kind: "stealer", Note: iocNote}
 	switch a.Kind {
+	case alerts.KindDefender:
+		out.Kind = "defender-blinder"
 	case alerts.KindClipper:
 		out.Kind = "clipper"
 	case alerts.KindMiner:
