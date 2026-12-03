@@ -6,7 +6,9 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 	"unsafe"
@@ -128,6 +130,121 @@ func TestWatchSeesWhatLeaves(t *testing.T) {
 	}
 	st := r.Status()
 	t.Logf("status: %+v", st)
+}
+
+// What a launcher that has exited started is still tied to it, by its full
+// path (issue #101: a fake app starts Java detached and closes). Here cmd.exe
+// starts ping.exe on its own ("start /b") and exits. Needs an elevated
+// shell (no internet): ABA_INTEGRATION=1.
+func TestWatchKeepsWhoStartedWhat(t *testing.T) {
+	if os.Getenv("ABA_INTEGRATION") == "" {
+		t.Skip("set ABA_INTEGRATION=1 (elevated)")
+	}
+	if !windows.GetCurrentProcessToken().IsElevated() {
+		t.Skip("needs an elevated shell")
+	}
+	sessionName = SessionName + " (test)"
+	r := New()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- Watch(ctx, r, t.Logf) }()
+	defer func() { cancel(); <-done }()
+	for i := 0; !r.Status().Running; i++ {
+		if i > 100 {
+			t.Fatalf("not running: %s", r.Status().Why)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	cmd := exec.Command(`C:\Windows\System32\cmd.exe`)
+	// (As typed: Go's own quoting of the arguments would garble start's "".)
+	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `cmd.exe /c start "" /b C:\Windows\System32\PING.EXE -n 20 127.0.0.1 >NUL`}
+	if err := cmd.Run(); err != nil {
+		t.Fatal(err)
+	}
+	launcher := uint32(cmd.ProcessState.Pid())
+	var ping procinfo.Entry
+	for i := 0; i < 50 && ping.PID == 0; i++ {
+		snap, _ := procinfo.Snapshot()
+		for _, e := range snap {
+			if e.PPID == launcher && strings.EqualFold(e.Exe, "PING.EXE") {
+				ping = e
+			}
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if ping.PID == 0 {
+		t.Fatal("ping didn't start")
+	}
+	defer procinfo.KillTree(ping.PID)
+	if live := procinfo.Ancestors(ping.PID, 6); len(live) != 0 {
+		t.Logf("running chain (cmd.exe gone, its PID perhaps reused): %+v", live)
+	}
+	time.Sleep(2 * time.Second) // (cmd.exe's exit reaching the record)
+	got := r.Lineage(ping.PID, etw.FileTime(ping.CreateTime), 6)
+	t.Logf("lineage: %+v", got)
+	if len(got) < 2 || got[0].PID != launcher || !strings.EqualFold(got[0].Image, `C:\Windows\System32\cmd.exe`) || got[0].Exit.IsZero() {
+		t.Fatalf("cmd.exe, exited, by its path first: %+v", got)
+	}
+	if got[1].PID != uint32(os.Getpid()) || !strings.HasSuffix(strings.ToLower(got[1].Image), ".exe") || !strings.Contains(got[1].Image, `\`) {
+		t.Fatalf("then this test, still running: %+v", got[1])
+	}
+}
+
+// A COM surrogate's command line is read as it starts and kept with it
+// (see commandLineOf), for one heard starting and for one running when the
+// record began. Stood in for here by cmd.exe and this test itself.
+func TestWatchKeepsACommandLine(t *testing.T) {
+	if os.Getenv("ABA_INTEGRATION") == "" {
+		t.Skip("set ABA_INTEGRATION=1 (elevated)")
+	}
+	if !windows.GetCurrentProcessToken().IsElevated() {
+		t.Skip("needs an elevated shell")
+	}
+	self, _ := os.Executable()
+	selfName := strings.ToLower(filepath.Base(self))
+	commandLineOf["cmd.exe"], commandLineOf[selfName] = true, true
+	defer func() { delete(commandLineOf, "cmd.exe"); delete(commandLineOf, selfName) }()
+	sessionName = SessionName + " (test)"
+	r := New()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- Watch(ctx, r, t.Logf) }()
+	defer func() { cancel(); <-done }()
+	for i := 0; !r.Status().Running; i++ {
+		if i > 100 {
+			t.Fatalf("not running: %s", r.Status().Why)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	cmd := exec.Command(`C:\Windows\System32\cmd.exe`)
+	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `cmd.exe /c C:\Windows\System32\PING.EXE -n 6 127.0.0.1 >NUL`}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer cmd.Wait()
+	launcher := uint32(cmd.Process.Pid)
+	var ping procinfo.Entry
+	for i := 0; i < 50 && ping.PID == 0; i++ {
+		snap, _ := procinfo.Snapshot()
+		for _, e := range snap {
+			if e.PPID == launcher && strings.EqualFold(e.Exe, "PING.EXE") {
+				ping = e
+			}
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if ping.PID == 0 {
+		t.Fatal("ping didn't start")
+	}
+	time.Sleep(2 * time.Second) // (cmd.exe's start reaching the record)
+	got := r.Lineage(ping.PID, etw.FileTime(ping.CreateTime), 6)
+	t.Logf("lineage: %+v", got)
+	if len(got) < 2 || got[0].PID != launcher || !strings.Contains(got[0].CmdLine, `PING.EXE -n 6`) {
+		t.Fatalf("cmd.exe with its command line: %+v", got)
+	}
+	if got[1].PID != uint32(os.Getpid()) || got[1].CmdLine == "" {
+		t.Fatalf("this test, running when the record began, with its command line: %+v", got[1])
+	}
 }
 
 func TestLayouts(t *testing.T) {

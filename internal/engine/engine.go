@@ -98,6 +98,11 @@ type Ops interface {
 	Hold(pids []uint32)
 	// Ancestors are the processes that started pid: parent first.
 	Ancestors(pid uint32) []procinfo.Ancestor
+	// Lineage is what started the process pid created at createTime, as
+	// ABA's record of process starts saw it (netrec.Record.Lineage):
+	// parent first, those that have exited since too (Exited set). Nil
+	// where the record can't say for sure.
+	Lineage(pid uint32, createTime int64) []procinfo.Ancestor
 	// Siblings are the running processes pid's parent started around the
 	// same time as pid, when that parent has exited (procinfo.Siblings).
 	Siblings(pid uint32) []procinfo.Ancestor
@@ -294,7 +299,7 @@ func (e *Engine) Configure(cfg *config.Config, st *config.State) {
 	e.cfg = cfg
 	e.classifier = &classify.Classifier{Env: classify.DefaultEnv(), Ignore: cfg.Ignore,
 		Hash: e.Ops.Hash, CommandLine: e.Ops.CommandLine, UserSession: e.userSession,
-		Ancestors: e.liveAncestors, Verify: e.Ops.Verify, Environ: procinfo.Environ, Product: provenance.ProductName}
+		Ancestors: e.ancestors, Verify: e.Ops.Verify, Environ: procinfo.Environ, Product: provenance.ProductName}
 	e.index = baits.Index(st)
 	e.baitNames = map[string]string{}
 	e.baitOwners = map[string]string{}
@@ -1301,7 +1306,32 @@ func (e *Engine) handle(oa *detect.Access, preFrozen []uint32) {
 		// restarts itself to update): its starter by the host policy's rule,
 		// then on by the usual one.
 		var launchers []string
-		for _, anc := range e.Ops.Ancestors(freezeRoot) {
+		chain := e.Ops.Ancestors(freezeRoot)
+		if !stopHost {
+			// (Those that have exited too, from the record: see ancestors.)
+			chain = e.ancestors(freezeRoot)
+		}
+		for _, anc := range chain {
+			if anc.Exited {
+				// Gone, its PID perhaps someone else's by now: nothing to
+				// freeze, but its file is still what it was. An unsigned
+				// program in your folders that started it (a fake app that
+				// started Java and closed) is cut off from the internet the
+				// next time it runs, and its copies still running are frozen
+				// below; a signed runtime or console it went through is
+				// looked past, as the launcher rule does.
+				if e.goneButPartOfIt(cls, anc.Image) {
+					if cls.UserWritable(anc.Image) && !e.Ops.Verify(anc.Image).Valid {
+						blockToo[anc.Image] = true
+						launchers = append(launchers, anc.Image)
+					}
+					continue
+				}
+				if cls.PassesOn(anc.Image) {
+					continue
+				}
+				break
+			}
 			if stopHost && anc.PID != host.inst.Starter && sameImage(anc.Image, host.inst.Image) {
 				continue
 			}
@@ -2165,6 +2195,22 @@ func (e *Engine) partOfIt(cls *classify.Classifier, pid uint32, image string) bo
 	return !v.Ignored && v.Tier == config.TierCritical
 }
 
+// goneButPartOfIt is partOfIt for a program up a critical reader's chain
+// that has exited: judged by its file alone (by path: its PID may be
+// someone else's by now), as it would be reading the bait itself. Your
+// rules and Windows' own processes still count.
+func (e *Engine) goneButPartOfIt(cls *classify.Classifier, image string) bool {
+	if image == "" || !strings.ContainsAny(image, `\/`) || cls.ProtectedProcess(image) || e.Ops.IsSelf(image) {
+		return false
+	}
+	sig := e.Ops.Verify(image)
+	if sig.Unchecked == provenance.UncheckedSlow && !cls.UserWritable(image) {
+		return false
+	}
+	v := cls.Final(image, 0, classify.Bait{}, sig)
+	return !v.Ignored && v.Tier == config.TierCritical
+}
+
 // frozenBy is the alert a process is on record as frozen for ("" if none).
 func (e *Engine) frozenBy(pid uint32, createTime int64) string {
 	id := ""
@@ -2370,6 +2416,62 @@ func (e *Engine) liveAncestors(pid uint32) []procinfo.Ancestor {
 		out = append(out, a)
 	}
 	return out
+}
+
+// ancestorDepth is how far up ancestors goes.
+const ancestorDepth = 8 // as deep as Ops.Ancestors goes: a coding agent's chain (agents.go) can be that long
+
+// ancestors are the processes that started pid, parent first: the running
+// ones (liveAncestors), and where that list ends because one of them is
+// gone, on from ABA's record of what started what (Ops.Lineage), those that
+// have exited marked so. A fake app that starts a signed Java on its jar and
+// closes (issue #101) is still named as the Java's launcher. The record is as
+// careful as liveAncestors: where it can't be sure, the list ends.
+func (e *Engine) ancestors(pid uint32) []procinfo.Ancestor {
+	if pid == 0 {
+		return nil // (a program judged by its file alone)
+	}
+	out := e.liveAncestors(pid)
+	if len(out) > ancestorDepth {
+		out = out[:ancestorDepth]
+	}
+	for i := range out {
+		e.surrogateCommandLine(&out[i])
+	}
+	if len(out) == ancestorDepth {
+		return out
+	}
+	from, ct := pid, e.Ops.CreateTime(pid)
+	if n := len(out); n > 0 {
+		from, ct = out[n-1].PID, out[n-1].CreateTime
+	}
+	if ct == 0 {
+		return out // (not known which process it was)
+	}
+	for _, a := range e.Ops.Lineage(from, ct) {
+		if len(out) == ancestorDepth {
+			break
+		}
+		// Running still only if it's still the process the record saw
+		// (its exit may not have reached the record yet).
+		a.Exited = a.Exited || a.CreateTime == 0 || e.Ops.CreateTime(a.PID) != a.CreateTime
+		out = append(out, a)
+	}
+	return out
+}
+
+// surrogateCommandLine fills in a running COM surrogate's command line,
+// which says what Windows component it hosts (see classify.Surrogate): one
+// that has exited has it from the record, if at all. Kept only if the
+// process is still the one listed after the read (never someone else's
+// that got its PID).
+func (e *Engine) surrogateCommandLine(a *procinfo.Ancestor) {
+	if a.Exited || a.CmdLine != "" || a.CreateTime == 0 || !classify.Surrogate(a.Image) {
+		return
+	}
+	if cl := e.Ops.CommandLine(a.PID); cl != "" && e.Ops.CreateTime(a.PID) == a.CreateTime {
+		a.CmdLine = cl
+	}
 }
 
 // userSession reports whether pid is an ordinary user's program rather than

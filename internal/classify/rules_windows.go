@@ -392,14 +392,18 @@ const maxGoBetweens = 4
 // byLauncher judges a validly signed runtime by the program that started it
 // (its launcher: the first one up its chain that isn't a go-between): one
 // with no valid signature in a folder you can write to makes the read
-// critical. Anything less clear-cut says nothing (false): the launcher has
-// exited (or its PID was reused), it's signed, it's in Program Files or the
+// critical. Anything less clear-cut says nothing (false): the launcher
+// can't be told (it has exited and ABA's record of what started what can't
+// say for sure, see Ancestors), it's signed, it's in Program Files or the
 // Windows folder (only an administrator can have put it there), it's a
 // script launcher pip or uv made, or one of your rules trusts it.
 //
-// A launcher whose signature couldn't be checked in time counts as not
-// signed, as it would reading the bait itself from a folder you can write
-// to (see byLocation): no reason to let it go.
+// A launcher that has exited is judged by its file, as one still running
+// is (a fake app that starts Java and closes, or Java that restarts itself
+// as administrator and leaves: issue #101). A launcher whose signature
+// couldn't be checked in time counts as not signed, as it would reading the
+// bait itself from a folder you can write to (see byLocation): no reason to
+// let it go; so does one whose file is gone.
 func (c *Classifier) byLauncher(name string, pid uint32, bait Bait, sigNote string) (Verdict, bool) {
 	if c.Ancestors == nil || c.Verify == nil {
 		return Verdict{}, false
@@ -412,25 +416,16 @@ func (c *Classifier) byLauncher(name string, pid uint32, bait Bait, sigNote stri
 		}
 		n := strings.ToLower(filepath.Base(a.Image))
 		loc := c.Env.locate(a.Image, a.PID)
-		var sig *provenance.Result
-		between := false
-		switch {
-		case goBetweens[n] && (loc == locSystem || loc == locProgramFiles):
-			between = true
-		case c.shim(a.Image):
-			between = true
-		case runtimes[n]:
-			// Another runtime handing on (py.exe to python.exe, a venv's
-			// python.exe to the one it was made from, java.exe to javaw.exe):
-			// a go-between if it's signed itself, the launcher if not.
-			s := c.Verify(a.Image)
-			sig = &s
-			between = s.Valid
-			if between {
+		if v, ok := c.bySkipPrompt(name, a, n, loc, through, sigNote); ok {
+			return v, true
+		}
+		between, sig := c.passesOn(a.Image, n, loc)
+		if between {
+			if sig != nil && !a.Exited {
+				// (One that has exited has no command line to ask about:
+				// its PID may be someone else's now.)
 				runtimePIDs = append(runtimePIDs, a.PID)
 			}
-		}
-		if between {
 			if len(through) == maxGoBetweens {
 				return Verdict{}, false
 			}
@@ -440,6 +435,110 @@ func (c *Classifier) byLauncher(name string, pid uint32, bait Bait, sigNote stri
 		return c.judgeLauncher(name, a, loc, sig, through, runtimePIDs, bait, sigNote)
 	}
 	return Verdict{}, false // started by something that has exited, or by nothing ABA can see
+}
+
+// skipPrompt are the parts of Windows that run a program as administrator
+// without asking you first, when a program running as you asks them to
+// (Windows trusts its own components to elevate silently): by the AppID
+// Windows' COM surrogate is started with (dllhost.exe /Processid:{…}; for
+// two of them not their CLSID, noted). Each AppID hosts that one class
+// alone (checked on Windows 11 24H2). Malware has them start its code to skip the
+// administrator prompt, as UACMe (github.com/hfiref0x/UACME) lists them:
+// the ones that start a program the caller names. BigoApp's Java restarts
+// itself through CMSTPLUA (issue #101). What these start in normal use is a
+// Windows program (Connection Manager's tools, the colour calibration
+// tool, the firewall's settings), never a script runtime.
+//
+// Only these: plenty of other Windows components run in a COM surrogate,
+// elevated too (an installer's, a driver tool's), and start programs for
+// good reasons. A runtime started by one of those stays judged as before.
+var skipPrompt = map[string]string{
+	"{3E5FC7F9-9A51-4367-9063-A120244FBEC7}": "CMSTPLUA",              // ICMLuaUtil::ShellExec (UACMe 41, 43)
+	"{D2E7041B-2927-42FB-8E9F-7CE93B6DC937}": "ColorDataProxy",        // IColorDataProxy::LaunchDccw (UACMe 43)
+	"{6571503D-D0FB-4D98-BBC3-1FBB2B3F344E}": "FwCplLua",              // CLSID {752438CB-…}: IFwCplLua::LaunchAdvancedUI (UACMe 42, 66)
+	"{BD54C901-076B-434E-B6C7-17C531F4AB41}": "EditionUpgradeManager", // CLSID {17CCA47D-…}: IEditionUpgradeManager (UACMe 58)
+	"{E9495B87-D950-4AB5-87A5-FF6D70BF3E90}": "SecurityCenter",        // IWscAdmin (UACMe 65)
+}
+
+// Surrogate reports whether image is Windows' COM surrogate (dllhost.exe),
+// whose command line says which component it hosts: the network record
+// keeps it, and the engine reads it for a running one (see bySkipPrompt).
+func Surrogate(image string) bool {
+	return strings.EqualFold(filepath.Base(image), "dllhost.exe")
+}
+
+// surrogateHosts is the AppID in a COM surrogate's command line
+// (dllhost.exe /Processid:{…}), upper case; "" if there's none.
+func surrogateHosts(cmdline string) string {
+	for _, arg := range SplitCommandLine(cmdline) {
+		if len(arg) > len("/processid:") && strings.EqualFold(arg[:len("/processid:")], "/processid:") {
+			return strings.ToUpper(arg[len("/processid:"):])
+		}
+	}
+	return ""
+}
+
+// bySkipPrompt judges a runtime (name) up whose chain a (named n, at loc)
+// is Windows' own COM surrogate hosting one of skipPrompt: then it was
+// started through a way around the administrator prompt that only malware
+// takes, and a read of a bait is critical (through: the go-betweens and
+// runtimes on the way). The surrogate must be Windows' own (System32 or
+// SysWOW64, signed by Microsoft), and what it hosts known: from its command
+// line, read while it ran (procinfo.Ancestor.CmdLine). Not known (it
+// couldn't be read in time, or an older ABA's record): nothing is assumed.
+func (c *Classifier) bySkipPrompt(name string, a procinfo.Ancestor, n string, loc location, through []string, sigNote string) (Verdict, bool) {
+	if n != "dllhost.exe" || loc != locSystem || a.CmdLine == "" {
+		return Verdict{}, false
+	}
+	dir := filepath.Dir(a.Image)
+	if !paths.Same(dir, filepath.Join(c.Env.WinDir, "System32")) && !paths.Same(dir, filepath.Join(c.Env.WinDir, "SysWOW64")) {
+		return Verdict{}, false
+	}
+	what := skipPrompt[surrogateHosts(a.CmdLine)]
+	if what == "" {
+		return Verdict{}, false
+	}
+	sig := c.Verify(a.Image)
+	if !sig.Valid || !osVendor(sig.Signer) {
+		return Verdict{}, false
+	}
+	by := ""
+	if len(through) > 0 {
+		by = " (by way of " + strings.Join(through, ", ") + ")"
+	}
+	return Verdict{Tier: config.TierCritical, Reasons: []string{
+		name + " was started through " + what + by + ", a part of Windows that malware uses to get administrator rights without the prompt (dllhost.exe /Processid:" + surrogateHosts(a.CmdLine) + "): nothing you start yourself goes that way",
+		sigNote}}, true
+}
+
+// passesOn reports whether image (named n, at loc) only passes a start on,
+// so what started it is the launcher (see goBetweens, shimDirs): Windows'
+// own consoles, package managers' shims, and another runtime that's validly
+// signed itself (py.exe to python.exe, a venv's python.exe to the one it
+// was made from, java.exe to javaw.exe, Java restarting itself as
+// administrator). For a runtime, sig is its signature (whichever way).
+func (c *Classifier) passesOn(image, n string, loc location) (between bool, sig *provenance.Result) {
+	switch {
+	case goBetweens[n] && (loc == locSystem || loc == locProgramFiles):
+		return true, nil
+	case c.shim(image):
+		return true, nil
+	case runtimes[n]:
+		s := c.Verify(image)
+		return s.Valid, &s
+	}
+	return false, nil
+}
+
+// PassesOn reports whether the program image only passes a start on, as
+// the launcher rule looks past it (see byLauncher): the engine, freezing
+// what started a critical reader, looks past one that has exited too.
+func (c *Classifier) PassesOn(image string) bool {
+	if image == "" || c.Verify == nil {
+		return false
+	}
+	between, _ := c.passesOn(image, strings.ToLower(filepath.Base(image)), c.Env.locate(image, 0))
+	return between
 }
 
 func (c *Classifier) judgeLauncher(name string, a procinfo.Ancestor, loc location, sig *provenance.Result, through []string, runtimePIDs []uint32, bait Bait, sigNote string) (Verdict, bool) {
@@ -456,8 +555,12 @@ func (c *Classifier) judgeLauncher(name string, a procinfo.Ancestor, loc locatio
 	if sig.Valid {
 		return Verdict{}, false
 	}
+	pid := a.PID
+	if a.Exited {
+		pid = 0 // (its PID may be someone else's: a rule pinned to its command line can't be checked)
+	}
 	for _, r := range c.Ignore {
-		if c.ruleMatches(r, a.Image, a.PID, bait.ID, sig.Signer, true) {
+		if c.ruleMatches(r, a.Image, pid, bait.ID, sig.Signer, true) {
 			return Verdict{}, false // you trust the program that started it
 		}
 	}
@@ -467,10 +570,16 @@ func (c *Classifier) judgeLauncher(name string, a procinfo.Ancestor, loc locatio
 		what = "a program whose signature doesn't check out"
 	case sig.Unknown:
 		what = "a program whose signature ABA couldn't check in time"
+	case a.Exited && strings.HasPrefix(sig.Error, "not checked: "):
+		// (Its file deleted, most likely: a fake app cleaning up after itself.)
+		what = "a program ABA couldn't check any more (taken as unsigned)"
 	}
 	by := filepath.Base(a.Image)
 	if len(through) > 0 {
 		by += " (through " + strings.Join(through, ", ") + ")"
+	}
+	if a.Exited {
+		by += ", which has exited"
 	}
 	return Verdict{Tier: config.TierCritical, Reasons: []string{
 		name + " was started by " + by + ", " + what + " in " + userFolder(a.Image) + " (" + shortDir(a.Image) + "): typical of stealers disguised as games, movie apps and tools",

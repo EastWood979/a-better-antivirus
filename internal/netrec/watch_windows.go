@@ -93,10 +93,20 @@ func Watch(ctx context.Context, r *Record, logf func(string, ...any)) error {
 	// The processes already running, so their children and their sends are
 	// placed (the session is on already: one starting now is heard either
 	// way, and Started takes it once).
+	// Each with its program's full path where Windows says it, so a
+	// launcher that exits later can still be judged by its file (see
+	// Lineage).
 	if snap, err := procinfo.Snapshot(); err == nil {
 		for _, e := range snap {
 			if e.CreateTime != 0 {
-				r.Started(e.PID, e.PPID, etw.FileTime(e.CreateTime), e.Exe)
+				img := e.Exe
+				if p, err := procinfo.ImagePath(e.PID); err == nil && p != "" {
+					if ct, err := procinfo.CreateTime(e.PID); err == nil && ct == e.CreateTime {
+						img = p // (still the process the snapshot saw)
+					}
+				}
+				r.Started(e.PID, e.PPID, etw.FileTime(e.CreateTime), img)
+				keepCommandLine(r, e.PID, etw.FileTime(e.CreateTime), img)
 			}
 		}
 	}
@@ -186,8 +196,9 @@ func (w *watcher) event(e *etw.EventRecord) {
 	case kernelProcess:
 		switch e.Header.ID {
 		case evProcStart:
-			if pid, ppid, start, name, ok := procStart(at, e.Header.Version, d); ok {
-				w.r.Started(pid, ppid, start, name)
+			if s, ok := procStart(at, e.Header.Version, d); ok {
+				w.r.StartedSeq(s.pid, s.ppid, s.start, w.drivePath(s.image), s.seq, s.parentSeq)
+				keepCommandLine(w.r, s.pid, s.start, s.image)
 			}
 		case evProcStop:
 			if pid, start, exit, ok := procStop(at, d); ok {
@@ -263,8 +274,9 @@ func (w *watcher) network(at time.Time, id uint16, d []byte) {
 // process's sequence number after its ID (and its parent's after the
 // parent's ID), and its elevation and integrity level before its image name;
 // older versions don't. The start time tells the layouts apart: it has to be
-// a moment before the event.
-func procStart(at time.Time, version uint8, d []byte) (pid, ppid uint32, start time.Time, image string, ok bool) {
+// a moment before the event. The image is the kernel's name for the file
+// (\Device\HarddiskVolume3\Users\…).
+func procStart(at time.Time, version uint8, d []byte) (s started, ok bool) {
 	if len(d) >= 52 && plausible(at, d, 12) {
 		// ProcessID, ProcessSequenceNumber, CreateTime, ParentProcessID,
 		// ParentProcessSequenceNumber, SessionID, Flags, elevation type,
@@ -274,9 +286,10 @@ func procStart(at time.Time, version uint8, d []byte) (pid, ppid uint32, start t
 			img = 48 + 8 + 4*n
 		}
 		if img > 0 {
-			image, _ = utf16z(d, img)
+			s.image, _ = utf16z(d, img)
 		}
-		return le32(d, 0), le32(d, 20), etw.FileTime(int64(le64(d, 12))), baseName(image), true
+		s.pid, s.seq, s.start, s.ppid, s.parentSeq = le32(d, 0), le64(d, 4), etw.FileTime(int64(le64(d, 12))), le32(d, 20), le64(d, 24)
+		return s, true
 	}
 	if len(d) >= 20 && plausible(at, d, 4) {
 		// ProcessID, CreateTime, ParentProcessID, SessionID, [Flags,] ImageName
@@ -284,10 +297,58 @@ func procStart(at time.Time, version uint8, d []byte) (pid, ppid uint32, start t
 		if version >= 1 {
 			img = 24
 		}
-		image, _ = utf16z(d, img)
-		return le32(d, 0), le32(d, 12), etw.FileTime(int64(le64(d, 4))), baseName(image), true
+		s.image, _ = utf16z(d, img)
+		s.pid, s.start, s.ppid = le32(d, 0), etw.FileTime(int64(le64(d, 4))), le32(d, 12)
+		return s, true
 	}
-	return 0, 0, time.Time{}, "", false
+	return started{}, false
+}
+
+// started is what a process start event says.
+type started struct {
+	pid, ppid      uint32
+	seq, parentSeq uint64
+	start          time.Time
+	image          string
+}
+
+// commandLineOf are the programs whose command line the record keeps (by
+// file name): Windows' COM surrogate, whose /Processid:{…} says which
+// Windows component it hosts. One hosting a component that runs programs
+// as administrator without asking is how malware skips the prompt (issue
+// #101: BigoApp's Java restarts itself through CMSTPLUA), and the surrogate
+// is often gone by the time what it started reads a bait. Windows' process
+// start reports carry no command line, so it's read from the process
+// itself, at once: a handful of programs, a cheap read each.
+var commandLineOf = map[string]bool{"dllhost.exe": true}
+
+// keepCommandLine reads and keeps the command line of the process pid that
+// started at start, if it's one of commandLineOf, while it's still that
+// process (its creation time is checked after the read: never someone
+// else's that got its PID). One that has exited already is left without.
+func keepCommandLine(r *Record, pid uint32, start time.Time, image string) {
+	if !commandLineOf[strings.ToLower(baseName(image))] {
+		return
+	}
+	cl, err := procinfo.CommandLine(pid)
+	if err != nil || cl == "" {
+		return
+	}
+	if ct, err := procinfo.CreateTime(pid); err != nil || !etw.FileTime(ct).Equal(start) {
+		return
+	}
+	r.SawCommandLine(pid, start, cl)
+}
+
+// drivePath turns the kernel's name for a program's file into the one
+// everything else uses (C:\Users\…), so the record can name and check it
+// once it has exited. A name it can't turn is kept as the file name alone:
+// it's never mistaken for a path it isn't.
+func (w *watcher) drivePath(nt string) string {
+	if p := procinfo.DrivePath(nt); p != "" {
+		return p
+	}
+	return baseName(nt)
 }
 
 // procStop reads a process stop event (the same two layouts).
@@ -305,13 +366,6 @@ func procStop(at time.Time, d []byte) (pid uint32, start, exit time.Time, ok boo
 func plausible(at time.Time, d []byte, i int) bool {
 	t := etw.FileTime(int64(le64(d, i)))
 	return !t.IsZero() && !t.After(at.Add(5*time.Second)) && t.After(at.AddDate(-30, 0, 0))
-}
-
-func baseName(p string) string {
-	if i := strings.LastIndexAny(p, `\/`); i >= 0 {
-		return p[i+1:]
-	}
-	return p
 }
 
 func le32(b []byte, i int) uint32 { return binary.LittleEndian.Uint32(b[i:]) }

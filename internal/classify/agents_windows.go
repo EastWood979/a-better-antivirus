@@ -205,7 +205,9 @@ func (c *Classifier) winChain(pid uint32, image string, sig *provenance.Result) 
 	}
 	links := []winLink{{pid: pid, image: image}}
 	for _, a := range c.Ancestors(pid) {
-		if a.Image == "" || !strings.Contains(a.Image, `\`) {
+		// (Only the running ones: trust is read off each one's command line,
+		// and one that has exited has none, its PID perhaps someone else's.)
+		if a.Image == "" || !strings.Contains(a.Image, `\`) || a.Exited {
 			break
 		}
 		links = append(links, winLink{pid: a.PID, image: a.Image})

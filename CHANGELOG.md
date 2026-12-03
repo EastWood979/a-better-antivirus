@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+**Java started by a fake app that has already closed, or made administrator without the prompt, is caught too (Windows)**
+
+- Since v0.11.1, Java or Python started by an unsigned program in your folders is frozen the moment it opens a bait.
+  But a fake app can start its Java and close at once (BigoApp, reported on #101, does): when the Java read your
+  browser data, nothing running said who had started it, and ABA only told you. ABA now remembers which program
+  started which (in the network record, on by default with the flight recorder), so the fake app is still named
+  after it has closed: the Java is frozen, the fake app's other copies still running are frozen with it, and both
+  programs are cut off from the internet. The same goes when the Java restarts itself as administrator through
+  Windows' usual "run as administrator" first.
+- The real BigoApp goes one step further: its Java restarts itself as administrator through CMSTPLUA, a part of
+  Windows that runs a program elevated without showing the prompt. Then Windows names one of its own helpers
+  (dllhost.exe) as the Java's parent, and nothing leads back to the fake app. Nothing you start yourself goes
+  that way, so Java, Python or another script runtime started like that and reading a bait is now frozen and cut
+  off from the internet on its own. That covers CMSTPLUA and the four other well-known Windows parts used for this
+  (ColorDataProxy, FwCplLua, EditionUpgradeManager, Security Center). Other Windows parts that start programs as
+  administrator for good reasons are judged as before, and nothing of Windows itself is frozen or cut off.
+- Only what ABA is sure of counts: a program it didn't see start, or whose number Windows has since given to
+  another program, is never blamed; nor is a Windows helper whose job ABA couldn't read while it ran. Java you start
+  yourself, from a terminal, a batch file or a signed launcher, is judged as before.
+- Still open: Java started by a scheduled task the fake app made (after a restart) is a warning, as before. If ABA
+  caught it the first time, that Java program stays cut off from the internet. ABA remembers closed programs for
+  3 hours, so a fake app that closed longer ago than that isn't named. Mac and Linux don't keep this record yet.
+
 **Coding agents can do their work**
 
 - An AI coding agent reads and searches your files all day, and so do the shells and tools it starts: to ABA that

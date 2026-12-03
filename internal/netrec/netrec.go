@@ -21,6 +21,7 @@ package netrec
 import (
 	"net/netip"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -75,9 +76,24 @@ type dest struct {
 type proc struct {
 	pid, ppid   uint32
 	start, exit time.Time // start zero: unknown (the record never heard it start)
-	image       string
-	dests       map[netip.AddrPort]*dest
-	other       *dest
+	image       string    // its program's file name
+	// path is its program's full path ("" if the record wasn't told it),
+	// so a program that has exited can still be named, and its file
+	// checked, by what it started (see Lineage).
+	path string
+	// seq and parentSeq are the numbers Windows gives each process it
+	// starts, never given twice until it restarts (0: not known): they tie
+	// a process to its parent where a PID alone can't.
+	seq, parentSeq uint64
+	// cmdline is its command line, read as it started: kept only for the
+	// few programs whose command line says what they run (see
+	// SawCommandLine), "" for all others or if it couldn't be read.
+	cmdline string
+	// seen is when the record last knew it was running: its start, or the
+	// look around when the record (re)began.
+	seen  time.Time
+	dests map[netip.AddrPort]*dest
+	other *dest
 	// names are the names it looked up, per address, with when: one
 	// address can serve many names (a CDN), and the one it looked up just
 	// before connecting is the one it meant.
@@ -144,25 +160,68 @@ func (r *Record) Lost(from, to time.Time, why string) {
 }
 
 // Started records that a process started (or was already running when the
-// record began).
+// record began). image is its program: the full path, or the file name
+// alone where that's all there is.
 func (r *Record) Started(pid, ppid uint32, start time.Time, image string) {
+	r.StartedSeq(pid, ppid, start, image, 0, 0)
+}
+
+// StartedSeq is Started with the process's and its parent's sequence
+// numbers (see proc.seq; 0 where not known).
+func (r *Record) StartedSeq(pid, ppid uint32, start time.Time, image string, seq, parentSeq uint64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	path := ""
+	if strings.ContainsAny(image, `\/`) {
+		path = image
+	}
+	name := baseName(image)
+	seen := r.now()
+	if seen.Before(start) {
+		seen = start
+	}
 	for _, p := range r.procs[pid] {
 		if !p.start.IsZero() && near(p.start, start) {
 			if p.image == "" {
-				p.image = image
+				p.image = name
+			}
+			if p.path == "" {
+				p.path = path
+			}
+			if p.seq == 0 {
+				p.seq, p.parentSeq = seq, parentSeq
+			}
+			if p.exit.IsZero() && seen.After(p.seen) {
+				p.seen = seen
 			}
 			return // heard twice (a start event and the first look around)
 		}
 		if p.start.IsZero() && p.exit.IsZero() && !p.first.Before(start.Add(-sameStart)) {
 			// Its sends came in before its start (the system's reports can
 			// arrive out of order): the same process.
-			p.ppid, p.start, p.image = ppid, start, image
+			p.ppid, p.start, p.image, p.path, p.seq, p.parentSeq, p.seen = ppid, start, name, path, seq, parentSeq, seen
 			return
 		}
 	}
-	r.add(&proc{pid: pid, ppid: ppid, start: start, image: image, first: start, last: start})
+	r.add(&proc{pid: pid, ppid: ppid, start: start, image: name, path: path, seq: seq, parentSeq: parentSeq, seen: seen, first: start, last: start})
+}
+
+// SawCommandLine records the command line of the process pid that started
+// at start (heard with Started first), read while it ran: a COM surrogate's
+// (dllhost.exe /Processid:{…}) says which Windows component it hosts, and a
+// program it started may be judged by that after it has exited (see
+// Lineage). Nothing is recorded for a process the record doesn't have.
+func (r *Record) SawCommandLine(pid uint32, start time.Time, cmdline string) {
+	if cmdline == "" {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, p := range r.procs[pid] {
+		if !p.start.IsZero() && near(p.start, start) {
+			p.cmdline = cmdline // (the same process, as Started takes it)
+		}
+	}
 }
 
 // Exited records that a process exited.
@@ -405,6 +464,13 @@ func Ignored(a netip.Addr) bool {
 func LocalNetwork(a netip.Addr) bool {
 	a = a.Unmap()
 	return a.IsPrivate() || a.IsLinkLocalUnicast()
+}
+
+func baseName(p string) string {
+	if i := strings.LastIndexAny(p, `\/`); i >= 0 {
+		return p[i+1:]
+	}
+	return p
 }
 
 func near(a, b time.Time) bool {

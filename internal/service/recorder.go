@@ -23,6 +23,7 @@ import (
 	"github.com/vulnix0x4/a-better-antivirus/internal/netrec"
 	"github.com/vulnix0x4/a-better-antivirus/internal/notify"
 	"github.com/vulnix0x4/a-better-antivirus/internal/platform"
+	"github.com/vulnix0x4/a-better-antivirus/internal/procinfo"
 	"github.com/vulnix0x4/a-better-antivirus/internal/recorder"
 	"github.com/vulnix0x4/a-better-antivirus/internal/session"
 )
@@ -83,6 +84,32 @@ func (s *server) netOff(why string) {
 		stop()
 		s.netRec.Stopped(time.Now(), why)
 	}
+}
+
+// Lineage is what started pid (created at createTime), as the network
+// record saw processes start: see engine.Ops. Only Windows keeps that
+// record, with processes' creation times as FILETIMEs (100 ns since 1601).
+func (s *server) Lineage(pid uint32, createTime int64) []procinfo.Ancestor {
+	if runtime.GOOS != "windows" || s.netRec == nil || createTime <= 0 {
+		return nil
+	}
+	var out []procinfo.Ancestor
+	for _, f := range s.netRec.Lineage(pid, fromFileTime(createTime), 8) {
+		out = append(out, procinfo.Ancestor{PID: f.PID, Image: f.Image, CreateTime: toFileTime(f.Start), Exited: !f.Exit.IsZero(), CmdLine: f.CmdLine})
+	}
+	return out
+}
+
+// fileTimeEpoch is 1970 in FILETIME's units (100 ns since 1601).
+const fileTimeEpoch = 116444736000000000
+
+func fromFileTime(ft int64) time.Time { return time.Unix(0, (ft-fileTimeEpoch)*100) }
+
+func toFileTime(t time.Time) int64 {
+	if t.IsZero() {
+		return 0
+	}
+	return t.UnixNano()/100 + fileTimeEpoch
 }
 
 // syncRecorder works out the real stores again and makes sure they're

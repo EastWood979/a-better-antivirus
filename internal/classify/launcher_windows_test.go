@@ -193,3 +193,211 @@ func TestPythonScript(t *testing.T) {
 		}
 	}
 }
+
+// The launcher may have exited by the time its runtime reads the bait (issue
+// #101, BigoApp: the fake app starts javaw.exe detached and closes; the jar
+// may restart Java as administrator and leave). ABA's record of what started
+// what still names it (Exited), and it's judged by its file as before.
+func TestRuntimeJudgedByALauncherThatHasExited(t *testing.T) {
+	const (
+		javaw    = `C:\Users\Admin\AppData\Local\java\java\bin\javaw.exe`
+		bigo     = `C:\Users\Admin\AppData\Local\Programs\m14i33\BigoApp.exe`
+		explorer = `C:\Windows\explorer.exe`
+		mcLaunch = `C:\Users\bob\AppData\Local\Programs\Minecraft Launcher\MinecraftLauncher.exe`
+		python   = `C:\Users\bob\AppData\Local\Programs\Python\Python312\python.exe`
+		venvPy   = `C:\Users\bob\code\site\.venv\Scripts\python.exe`
+		blackExe = `C:\Users\bob\AppData\Local\Programs\Python\Python312\Scripts\black.exe`
+		cmdExe   = `C:\Windows\System32\cmd.exe`
+	)
+	oracle := provenance.Result{Signed: true, Valid: true, Signer: "Oracle America, Inc."}
+	psf := provenance.Result{Signed: true, Valid: true, Signer: "Python Software Foundation"}
+	gone := provenance.Result{Error: "not checked: it isn't there"}
+	sigs := map[string]provenance.Result{
+		javaw: oracle, python: psf, venvPy: psf, explorer: ms, cmdExe: ms,
+		mcLaunch: {Signed: true, Valid: true, Signer: "Mojang AB"},
+		bigo:     unsigned, blackExe: unsigned,
+	}
+	type anc struct {
+		image  string
+		exited bool
+		cmd    string // what that PID's command line says now
+	}
+	cases := []struct {
+		name   string
+		reader string
+		cmd    string
+		chain  []anc
+		rules  []config.IgnoreRule
+		sigs   map[string]provenance.Result
+		tier   config.Tier
+		why    string
+	}{
+		{"exited unsigned launcher (BigoApp)", javaw, "", []anc{{bigo, true, ""}, {explorer, false, ""}}, nil, nil, config.TierCritical,
+			`javaw.exe was started by BigoApp.exe, which has exited, an unsigned program in your AppData folder (C:\Users\Admin\AppData\Local\Programs\m14i33): typical of stealers`},
+		{"restarted as administrator through an exited Java", javaw, "", []anc{{javaw, true, ""}, {bigo, true, ""}}, nil, nil, config.TierCritical,
+			"javaw.exe was started by BigoApp.exe (through javaw.exe), which has exited, an unsigned program"},
+		{"exited launcher whose file is gone", javaw, "", []anc{{bigo, true, ""}}, nil, map[string]provenance.Result{bigo: gone}, config.TierCritical,
+			"which has exited, a program ABA couldn't check any more (taken as unsigned) in your AppData folder"},
+		{"exited signed launcher", javaw, "", []anc{{mcLaunch, true, ""}, {explorer, false, ""}}, nil, nil, config.TierWarn, "scripting runtime"},
+		{"exited launcher you trusted", javaw, "", []anc{{bigo, true, ""}}, []config.IgnoreRule{{Path: bigo}}, nil, config.TierWarn, "scripting runtime"},
+		// A rule pinned to its command line can't be checked once it's gone
+		// (its PID may be someone else's, running that very command).
+		{"exited launcher, a rule by command line", javaw, "", []anc{{bigo, true, bigo + " --tray"}}, []config.IgnoreRule{{Path: bigo, CommandLine: bigo + " --tray"}}, nil, config.TierCritical, "which has exited"},
+		// pip's launcher gone: Python is still told to run its file.
+		{"pip's launcher, exited", python, `"` + python + `" "` + blackExe + `" .`, []anc{{blackExe, true, ""}, {cmdExe, false, ""}}, nil, nil, config.TierWarn, "scripting runtime"},
+		// A runtime on the way that has exited isn't asked for its command
+		// line: its PID now runs something else.
+		{"an exited runtime's PID isn't asked", python, "", []anc{{venvPy, true, `"` + venvPy + `" "` + blackExe + `"`}, {blackExe, true, ""}}, nil, nil, config.TierCritical,
+			"started by black.exe (through python.exe), which has exited"},
+		{"started by something unknown, exited", javaw, "", []anc{{"BigoApp.exe", true, ""}}, nil, nil, config.TierWarn, "scripting runtime"},
+	}
+	for _, tc := range cases {
+		cmds := map[uint32]string{1000: tc.cmd}
+		var chain []procinfo.Ancestor
+		for i, a := range tc.chain {
+			pid := uint32(1010 + 10*i)
+			cmds[pid] = a.cmd
+			chain = append(chain, procinfo.Ancestor{PID: pid, Image: a.image, CreateTime: int64(100 - i), Exited: a.exited})
+		}
+		c := &Classifier{Env: env, Ignore: tc.rules,
+			CommandLine: func(pid uint32) string { return cmds[pid] },
+			Ancestors: func(pid uint32) []procinfo.Ancestor {
+				if pid == 1000 {
+					return chain
+				}
+				return nil
+			},
+			Verify: func(img string) provenance.Result {
+				if s, ok := tc.sigs[img]; ok {
+					return s
+				}
+				return sigs[img]
+			},
+		}
+		v := c.Final(tc.reader, 1000, Bait{ID: "chrome"}, sigs[tc.reader])
+		if v.Tier != tc.tier || len(v.Reasons) == 0 || !strings.Contains(v.Reasons[0], tc.why) {
+			t.Errorf("%s: got %s %q; want %s with %q", tc.name, v.Tier, v.Reasons, tc.tier, tc.why)
+		}
+	}
+
+	// What the engine looks past, freezing what started a reader.
+	c := &Classifier{Env: env, Verify: func(img string) provenance.Result { return sigs[img] }}
+	for img, want := range map[string]bool{javaw: true, cmdExe: true, venvPy: true, bigo: false, explorer: false, mcLaunch: false,
+		`C:\Users\bob\AppData\Roaming\sys\cmd.exe`: false, `C:\Users\bob\scoop\shims\python.exe`: true} {
+		if got := c.PassesOn(img); got != want {
+			t.Errorf("PassesOn(%s) = %v", img, got)
+		}
+	}
+}
+
+// A coding agent is trusted by what each program up the chain is and was
+// told to run (its command line): one that has exited can't be asked, its
+// PID perhaps someone else's now, so it never vouches for a reader.
+func TestAnExitedAgentVouchesForNothing(t *testing.T) {
+	const (
+		claude = `C:\Users\bob\.local\bin\claude.exe`
+		psExe  = `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`
+		pwsh   = `C:\Program Files\PowerShell\7\pwsh.exe`
+		term   = `C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.21.3231.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe`
+		expl   = `C:\Windows\explorer.exe`
+	)
+	sigs := map[string]provenance.Result{claude: {Signed: true, Valid: true, Signer: "Anthropic, PBC"}, psExe: ms, pwsh: ms, term: ms, expl: ms}
+	cmds := map[uint32]string{1000: `powershell.exe -NoProfile -Command "Get-Content x"`, 1010: `claude`, 1020: `"` + pwsh + `"`}
+	for _, exited := range []bool{false, true} {
+		c := &Classifier{Env: env,
+			CommandLine: func(pid uint32) string { return cmds[pid] },
+			Ancestors: func(pid uint32) []procinfo.Ancestor {
+				return []procinfo.Ancestor{{PID: 1010, Image: claude, CreateTime: 9, Exited: exited}, {PID: 1020, Image: pwsh, CreateTime: 8, Exited: exited},
+					{PID: 1030, Image: term, CreateTime: 7}, {PID: 1040, Image: expl, CreateTime: 6}}
+			},
+			Verify:  func(img string) provenance.Result { return sigs[img] },
+			Product: func(img string) string { return map[string]string{claude: "Claude Code"}[img] },
+		}
+		v := c.Final(psExe, 1000, Bait{ID: "chrome"}, ms)
+		if (v.Agent == "Claude Code") == exited {
+			t.Errorf("exited %v: agent %q %q", exited, v.Agent, v.Reasons)
+		}
+	}
+}
+
+// The real BigoApp (issue #101): its Java restarts itself as administrator
+// through CMSTPLUA, a part of Windows that runs a program elevated without
+// the prompt, so the elevated Java's parent is Windows' COM surrogate
+// (dllhost.exe /Processid:{3E5FC7F9-…}) started by DcomLaunch, and nothing
+// leads back to the fake app. Started that way, a runtime reading a bait is
+// critical by itself; one from any other COM surrogate is judged as before.
+func TestRuntimeStartedThroughAWayAroundTheAdminPrompt(t *testing.T) {
+	const (
+		javaw     = `C:\Users\Admin\AppData\Local\java\java\bin\javaw.exe`
+		dllhost   = `C:\Windows\System32\dllhost.exe`
+		dllhost32 = `C:\Windows\SysWOW64\dllhost.exe`
+		elsewhere = `C:\Windows\dllhost.exe`
+		svchost   = `C:\Windows\System32\svchost.exe`
+		cmdExe    = `C:\Windows\System32\cmd.exe`
+		mmc       = `C:\Windows\System32\mmc.exe`
+		cmstplua  = `C:\Windows\system32\DllHost.exe /Processid:{3E5FC7F9-9A51-4367-9063-A120244FBEC7}`
+		fwcpllua  = `C:\Windows\system32\DllHost.exe /Processid:{6571503D-D0FB-4D98-BBC3-1FBB2B3F344E}`
+		other     = `C:\Windows\system32\DllHost.exe /Processid:{AB8902B4-09CA-4BB6-B78D-A8F59079A8D5}`
+	)
+	oracle := provenance.Result{Signed: true, Valid: true, Signer: "Oracle America, Inc."}
+	sigs := map[string]provenance.Result{javaw: oracle, dllhost: ms, dllhost32: ms, elsewhere: ms, svchost: ms, cmdExe: ms, mmc: ms}
+	type anc struct {
+		image, cmdline string
+		exited         bool
+	}
+	cases := []struct {
+		name   string
+		reader string
+		chain  []anc
+		sigs   map[string]provenance.Result
+		tier   config.Tier
+		why    string
+	}{
+		{"surrogate still running", javaw, []anc{{dllhost, cmstplua, false}, {svchost, "", false}}, nil, config.TierCritical,
+			"javaw.exe was started through CMSTPLUA, a part of Windows that malware uses to get administrator rights without the prompt (dllhost.exe /Processid:{3E5FC7F9-9A51-4367-9063-A120244FBEC7})"},
+		{"surrogate exited (from the record)", javaw, []anc{{dllhost, cmstplua, true}, {svchost, "", false}}, nil, config.TierCritical, "through CMSTPLUA"},
+		{"32-bit surrogate", javaw, []anc{{dllhost32, cmstplua, true}}, nil, config.TierCritical, "through CMSTPLUA"},
+		{"through a console", javaw, []anc{{cmdExe, "", false}, {dllhost, fwcpllua, true}}, nil, config.TierCritical,
+			"javaw.exe was started through FwCplLua (by way of cmd.exe), a part of Windows"},
+		{"written in lower case", javaw, []anc{{dllhost, strings.ToLower(cmstplua), true}}, nil, config.TierCritical, "through CMSTPLUA"},
+		// Any other component a surrogate hosts: as before.
+		{"another component", javaw, []anc{{dllhost, other, false}, {svchost, "", false}}, nil, config.TierWarn, "scripting runtime"},
+		// Its command line couldn't be read while it ran: nothing assumed.
+		{"what it hosted isn't known", javaw, []anc{{dllhost, "", true}, {svchost, "", false}}, nil, config.TierWarn, "scripting runtime"},
+		{"not where Windows keeps it", javaw, []anc{{elsewhere, cmstplua, true}}, nil, config.TierWarn, "scripting runtime"},
+		{"not signed by Microsoft", javaw, []anc{{dllhost, cmstplua, true}}, map[string]provenance.Result{dllhost: {Signed: true, Valid: true, Signer: "Contoso"}}, config.TierWarn, "scripting runtime"},
+		// What these start in normal use (the firewall's settings in mmc)
+		// is a Windows program: judged as one, as before.
+		{"what it starts in normal use", mmc, []anc{{dllhost, fwcpllua, false}}, nil, config.TierWarn, "part of Windows"},
+	}
+	for _, tc := range cases {
+		var chain []procinfo.Ancestor
+		for i, a := range tc.chain {
+			chain = append(chain, procinfo.Ancestor{PID: uint32(1010 + 10*i), Image: a.image, CreateTime: int64(100 - i), Exited: a.exited, CmdLine: a.cmdline})
+		}
+		c := &Classifier{Env: env,
+			CommandLine: func(uint32) string { return "" },
+			Ancestors: func(pid uint32) []procinfo.Ancestor {
+				if pid == 1000 {
+					return chain
+				}
+				return nil
+			},
+			Verify: func(img string) provenance.Result {
+				if s, ok := tc.sigs[img]; ok {
+					return s
+				}
+				return sigs[img]
+			},
+		}
+		v := c.Final(tc.reader, 1000, Bait{ID: "chrome"}, sigs[tc.reader])
+		if v.Tier != tc.tier || len(v.Reasons) == 0 || !strings.Contains(v.Reasons[0], tc.why) {
+			t.Errorf("%s: got %s %q; want %s with %q", tc.name, v.Tier, v.Reasons, tc.tier, tc.why)
+		}
+	}
+	for img, want := range map[string]bool{dllhost: true, `C:\WINDOWS\SysWOW64\DLLHOST.EXE`: true, javaw: false, "": false} {
+		if Surrogate(img) != want {
+			t.Errorf("Surrogate(%q) = %v", img, !want)
+		}
+	}
+}

@@ -115,9 +115,10 @@ type Classifier struct {
 	Hash        func(image string) string
 	CommandLine func(pid uint32) string
 	UserSession func(pid uint32) bool
-	// Ancestors lists the processes that started pid, parent first, and
-	// only ones still running (none past a parent that has exited, or
-	// whose PID now belongs to another process). Verify checks a file's
+	// Ancestors lists the processes that started pid, parent first: those
+	// still running, and those that have exited (Exited set) where ABA's
+	// record of what started what is sure of them; the list ends where
+	// it isn't (never a process whose PID was someone else's). Verify checks a file's
 	// signature (bounded and cached by the caller). Together they say who
 	// started a signed scripting runtime (see byLauncher). Either nil: not
 	// looked at.

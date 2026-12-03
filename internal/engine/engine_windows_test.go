@@ -57,11 +57,15 @@ type fakeOps struct {
 	slowSig           time.Duration   // Verify takes this long (signature checks can be slow)
 	held              []uint32
 	parents           map[uint32][]procinfo.Ancestor
-	siblings          map[uint32][]procinfo.Ancestor // what an exited parent started around a process
-	running           map[string][]uint32            // image -> pids running it
-	sideDLL           map[uint32]string
-	sideUnsure        map[uint32]string
-	sideWhy           map[uint32]string
+	// lineage: what the record of process starts says started each
+	// process (Lineage); lineageAsked: the PIDs it was asked about.
+	lineage      map[uint32][]procinfo.Ancestor
+	lineageAsked []uint32
+	siblings     map[uint32][]procinfo.Ancestor // what an exited parent started around a process
+	running      map[string][]uint32            // image -> pids running it
+	sideDLL      map[uint32]string
+	sideUnsure   map[uint32]string
+	sideWhy      map[uint32]string
 	// autopsy (if set) is what Autopsy returns; cases and told record the
 	// autopsies asked for and the ones notified.
 	autopsy *alerts.Autopsy
@@ -87,7 +91,7 @@ type fakeOps struct {
 func newFake() *fakeOps {
 	return &fakeOps{images: map[uint32]string{}, sigs: map[string]provenance.Result{}, saved: map[string]*alerts.Alert{}, state: config.NewState(),
 		hashes: map[string]string{}, cmdlines: map[uint32]string{}, injected: map[uint32]string{}, injectNote: map[uint32]string{}, elevated: map[uint32]bool{}, gone: map[uint32]bool{},
-		parents: map[uint32][]procinfo.Ancestor{}, running: map[string][]uint32{}, sideDLL: map[uint32]string{}, sideUnsure: map[uint32]string{}, sideWhy: map[uint32]string{}, longSigs: map[string]provenance.Result{},
+		parents: map[uint32][]procinfo.Ancestor{}, lineage: map[uint32][]procinfo.Ancestor{}, running: map[string][]uint32{}, sideDLL: map[uint32]string{}, sideUnsure: map[uint32]string{}, sideWhy: map[uint32]string{}, longSigs: map[string]provenance.Result{},
 		browsers: map[uint32]*procinfo.BrowserInstance{}, visible: map[uint32]bool{}}
 }
 
@@ -193,8 +197,14 @@ func (f *fakeOps) Logf(format string, a ...any) {
 }
 func (f *fakeOps) Hold(pids []uint32)                       { f.held = append(f.held, pids...) }
 func (f *fakeOps) Ancestors(pid uint32) []procinfo.Ancestor { return f.parents[pid] }
-func (f *fakeOps) Siblings(pid uint32) []procinfo.Ancestor  { return f.siblings[pid] }
-func (f *fakeOps) RunningImage(path string) []uint32        { return f.running[path] }
+func (f *fakeOps) Lineage(pid uint32, _ int64) []procinfo.Ancestor {
+	f.mu.Lock()
+	f.lineageAsked = append(f.lineageAsked, pid)
+	f.mu.Unlock()
+	return f.lineage[pid]
+}
+func (f *fakeOps) Siblings(pid uint32) []procinfo.Ancestor { return f.siblings[pid] }
+func (f *fakeOps) RunningImage(path string) []uint32       { return f.running[path] }
 func (f *fakeOps) SideLoaded(pid uint32, _ string, d time.Duration) (string, string, string) {
 	f.mu.Lock()
 	f.sideBudgets = append(f.sideBudgets, d)
