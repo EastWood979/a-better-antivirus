@@ -495,3 +495,12 @@ func (s *server) baitPathID(path string) (string, bool) { return "", false }
 // the service has Full Disk Access. Without it, it would be refused too
 // (and asking again and again is no use).
 func (s *server) mayPlantWaiting() bool { return eswatch.HasFullDiskAccess() }
+
+// waitingHealth is the "Baits waiting" check's verdict and why: not OK while
+// the service hasn't got Full Disk Access (the person can switch it on).
+func (s *server) waitingHealth(*config.Config, *config.State) (bool, string) {
+	if s.mayPlantWaiting() {
+		return true, "macOS still doesn't let ABA make their folders, even with Full Disk Access. ABA tries again every 5 minutes"
+	}
+	return false, "macOS didn't let setup make their folders. ABA plants them by itself once it has Full Disk Access"
+}

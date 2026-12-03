@@ -55,7 +55,11 @@ func self() (config.UserInfo, error) {
 		return config.UserInfo{}, err
 	}
 	kf := func(id *windows.KNOWNFOLDERID) string {
-		p, _ := windows.KnownFolderPath(id, 0)
+		// Where it is even when it isn't there now (Documents moved to
+		// OneDrive that isn't set up here: issue #116). Without
+		// KF_FLAG_DONT_VERIFY, Windows says nothing for a missing one, and
+		// its baits would get no folder at all instead of waiting for it.
+		p, _ := windows.KnownFolderPath(id, windows.KF_FLAG_DONT_VERIFY)
 		return p
 	}
 	u := config.UserInfo{

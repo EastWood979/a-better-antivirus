@@ -1,10 +1,12 @@
 package doctor
 
 import (
+	"path/filepath"
+
+	"github.com/vulnix0x4/a-better-antivirus/internal/baits"
 	"github.com/vulnix0x4/a-better-antivirus/internal/config"
 	"github.com/vulnix0x4/a-better-antivirus/internal/sysenv"
 	"github.com/vulnix0x4/a-better-antivirus/internal/winsec"
-	"path/filepath"
 )
 
 // checkDetection checks the Windows audit policy: without "Audit File System"
@@ -76,5 +78,9 @@ func checkAppControl(running bool, add func(l Level, name, detail, fix string)) 
 	}
 }
 
-// waitingWhy: no bait waits here (only macOS refuses folders: baits.Refused).
-func waitingWhy() (why, fix string) { return "", "" }
+// waitingWhy says why the baits in the "Baits waiting" check aren't planted
+// yet (Controlled folder access, a Documents that isn't there: issue #116),
+// and what lets ABA plant them.
+func waitingWhy(cfg *config.Config, st *config.State) (why, fix string) {
+	return baits.WaitingWhy(st, cfg.User)
+}

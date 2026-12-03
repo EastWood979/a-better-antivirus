@@ -844,5 +844,18 @@ func (s *server) baitPathID(path string) (string, bool) {
 	return "", false
 }
 
-// mayPlantWaiting: nothing waits here (baits.Refused is macOS's alone).
-func (s *server) mayPlantWaiting() bool { return true }
+// mayPlantWaiting: the baits Windows refused at setup (issue #116) are
+// tried again at every health check, unless Controlled folder access still
+// blocks the service: each try would only be refused again, with a "blocked"
+// notification from Windows Security every 5 minutes.
+func (s *server) mayPlantWaiting() bool { return !baits.FolderAccessBlocks(baits.ServiceExe()) }
+
+// waitingHealth is the "Baits waiting" check's verdict and why (see
+// baits.WaitingWhy): not OK when the person can do something about it.
+func (s *server) waitingHealth(cfg *config.Config, st *config.State) (bool, string) {
+	why, fix := baits.WaitingWhy(st, cfg.User)
+	if fix != "" {
+		return false, why + ". " + fix
+	}
+	return true, why
+}

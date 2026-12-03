@@ -140,11 +140,16 @@ func Run() []Result {
 			}
 			add(OK, "Baits", d, "")
 		}
-		// Baits macOS didn't let ABA plant yet (baits.Wait): not counted
-		// above, they don't exist.
+		// Baits macOS or Windows didn't let ABA plant yet (baits.Wait): not
+		// counted above, they don't exist. A warning when the person can do
+		// something about it (its fix is only shown then).
 		if names := baits.WaitingNames(st); len(names) > 0 {
-			why, fix := waitingWhy()
-			add(Note, "Baits waiting", fmt.Sprintf("%d not planted yet (%s): %s", len(names), strings.Join(names, ", "), why), fix)
+			why, fix := waitingWhy(cfg, st)
+			l := Note
+			if fix != "" {
+				l = Warning
+			}
+			add(l, "Baits waiting", fmt.Sprintf("%d not planted yet (%s): %s", len(names), strings.Join(names, ", "), why), fix)
 		}
 
 		// Recent files.

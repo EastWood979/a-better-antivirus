@@ -34,7 +34,7 @@ func (s *server) healthCheck(startup bool) {
 		cfg = s.cfg
 		s.mu.Unlock()
 	}
-	// Baits macOS didn't let setup plant: now, if it lets the service.
+	// Baits macOS or Windows didn't let setup plant: now, if it lets the service.
 	if s.plantWaiting() {
 		s.mu.Lock()
 		cfg, sec = s.cfg, s.secrets
@@ -288,11 +288,8 @@ func (s *server) healthCheck(startup bool) {
 	if names := baits.WaitingNames(checked); len(names) > 0 {
 		// Not baits yet (see baits.Wait): said apart from the ones in place.
 		list := fmt.Sprintf("%d not planted yet (%s)", len(names), strings.Join(names, ", "))
-		if s.mayPlantWaiting() {
-			add("Baits waiting", true, list+": macOS still doesn't let ABA make their folders, even with Full Disk Access. ABA tries again every 5 minutes")
-		} else {
-			add("Baits waiting", false, list+": macOS didn't let setup make their folders. ABA plants them by itself once it has Full Disk Access")
-		}
+		ok, why := s.waitingHealth(cfg, checked)
+		add("Baits waiting", ok, list+": "+why)
 	}
 	if cfg.InstantFreeze {
 		// A guard is down for a moment after each open (and during this check),

@@ -54,6 +54,10 @@ type bfs struct {
 	sid    *windows.SID   // the person: what ABA makes is handed to them
 	owners []*windows.SID // whose a file must be for ABA to read or rewrite it
 	roots  []fsRoot
+	// own are the person's own folders that hold baits (Desktop, Documents,
+	// Downloads): ABA never makes one of them, or a folder on the way to one
+	// (see ErrNoUserFolder).
+	own []string
 }
 
 type fsRoot struct {
@@ -84,6 +88,11 @@ func newFS(u config.UserInfo) *bfs {
 	if prof != "" {
 		f.roots = append(f.roots, fsRoot{path: filepath.Clean(prof)})
 	}
+	for _, d := range []string{u.Desktop, u.Documents, u.Downloads} {
+		if d != "" && filepath.IsAbs(d) {
+			f.own = append(f.own, filepath.Clean(d), paths.Long(filepath.Clean(d)))
+		}
+	}
 	if f.sid != nil {
 		for _, d := range []string{u.Desktop, u.Documents, u.Downloads, u.LocalAppData, u.RoamingAppData} {
 			if d == "" || !filepath.IsAbs(d) {
@@ -100,6 +109,55 @@ func newFS(u config.UserInfo) *bfs {
 // ErrRedirect is what a junction, a symbolic link or a hard link on the way
 // to a bait gets.
 var ErrRedirect = errors.New("leads somewhere else (a junction or link)")
+
+// ErrNoUserFolder: a bait goes in a folder of the person's own (Documents,
+// say) that isn't there. ABA doesn't make it: a Documents that's missing is
+// one moved to OneDrive that isn't set up on this PC, or to a drive that's
+// gone, and a folder made in its place would be one that Windows, OneDrive
+// and the person don't use. The bait waits until it's there (see Refused).
+var ErrNoUserFolder = errors.New("isn't there, and ABA doesn't make your own folders")
+
+// refusal is Windows not letting ABA make a bait's file or folder in a
+// folder it opened fine (see Refused): what Controlled folder access
+// answers a program it doesn't know ("The system cannot find the file
+// specified", issue #116), a cloud folder whose app isn't running, an
+// antivirus that takes the new file for a threat.
+type refusal struct{ error }
+
+func (r refusal) Unwrap() error { return r.error }
+
+// refusedErrno: what Windows answers when something filtering the file
+// system doesn't let a file or folder be made (rather than the disk being
+// full, the name being taken or a junction in the way): not found
+// (Controlled folder access), access denied (to an administrator with the
+// restore privilege, whom no permission stops: so a filter), a virus found
+// in it, a cloud folder's errors.
+func refusedErrno(err error) bool {
+	var e windows.Errno
+	if !errors.As(err, &e) {
+		return false
+	}
+	switch {
+	case e == windows.ERROR_FILE_NOT_FOUND, e == windows.ERROR_PATH_NOT_FOUND, e == windows.ERROR_ACCESS_DENIED,
+		e == windows.ERROR_VIRUS_INFECTED, e == windows.ERROR_VIRUS_DELETED:
+		return true
+	case e >= windows.ERROR_CLOUD_FILE_SYNC_ROOT_METADATA_CORRUPT && e <= windows.ERROR_CLOUD_FILE_PROVIDER_TERMINATED,
+		e == windows.ERROR_CLOUD_FILE_REQUEST_TIMEOUT:
+		return true
+	}
+	return false
+}
+
+// ownOrAbove: p is one of the person's own folders (bfs.own) or a folder on
+// the way to one.
+func (f *bfs) ownOrAbove(p string) bool {
+	for _, d := range f.own {
+		if _, ok := below(d, p); ok {
+			return true
+		}
+	}
+	return false
+}
 
 // below returns p's parts below root, if p is below it (or is it: none).
 func below(p, root string) ([]string, bool) {
@@ -157,6 +215,10 @@ func (f *bfs) openRoot(r fsRoot) (windows.Handle, error) {
 	h, err := windows.CreateFile(u, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES|windows.READ_CONTROL|windows.SYNCHRONIZE,
 		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
 	if err != nil {
+		if r.owned && errors.Is(err, os.ErrNotExist) {
+			// Documents moved to D:\… (say), and not there now.
+			return 0, fmt.Errorf("%s %w (%w)", r.path, ErrNoUserFolder, err)
+		}
 		return 0, fmt.Errorf("%s: %w", r.path, err)
 	}
 	var fi windows.ByHandleFileInformation
@@ -277,15 +339,20 @@ func (f *bfs) dirs(r fsRoot, parts []string, mkdir bool) (h windows.Handle, made
 		return 0, nil, err
 	}
 	cur := r.path
-	disposition := uint32(windows.FILE_OPEN)
-	if mkdir {
-		disposition = windows.FILE_OPEN_IF
-	}
 	for _, part := range parts {
 		cur += `\` + part
+		disposition, own := uint32(windows.FILE_OPEN), f.ownOrAbove(cur)
+		if mkdir && !own {
+			disposition = windows.FILE_OPEN_IF
+		}
 		next, info, err := ntOpen(h, part, windows.FILE_TRAVERSE, disposition, windows.FILE_DIRECTORY_FILE, false)
 		windows.CloseHandle(h)
-		if err != nil {
+		switch {
+		case err != nil && mkdir && own && errors.Is(err, os.ErrNotExist):
+			return 0, made, fmt.Errorf("%s %w (%w)", cur, ErrNoUserFolder, err)
+		case err != nil && mkdir && refusedErrno(err):
+			return 0, made, refusal{fmt.Errorf("%s: %w", cur, err)}
+		case err != nil:
 			return 0, made, fmt.Errorf("%s: %w", cur, err)
 		}
 		h = next
@@ -389,6 +456,11 @@ func (f *bfs) theirs(h windows.Handle, p string) error {
 // mkdirAll makes dir and the folders on the way, and returns the highest it
 // made ("" if none).
 func (f *bfs) mkdirAll(dir string) (string, error) {
+	if !filepath.IsAbs(dir) {
+		// A catalog bait in a folder of yours Windows didn't say where it is
+		// (an empty Documents: "passwords.txt" alone).
+		return "", fmt.Errorf("Windows didn't say where your folder for it is (%q): it %w", dir, ErrNoUserFolder)
+	}
 	r, parts, err := f.resolve(dir)
 	if err != nil {
 		return "", err
@@ -471,11 +543,24 @@ func (f *bfs) writeNew(p string, data []byte) error {
 		access |= windows.WRITE_OWNER | windows.READ_CONTROL
 		options |= windows.FILE_OPEN_FOR_BACKUP_INTENT
 	}
-	h, _, err := f.open(p, access, windows.FILE_CREATE, options)
+	dir, name, err := f.parent(p)
 	if err != nil {
 		return err
 	}
+	h, _, err := ntOpen(dir, name, access, windows.FILE_CREATE, options, false)
+	windows.CloseHandle(dir)
+	if err != nil {
+		if refusedErrno(err) {
+			// Its folder opened fine, and nothing is there: something
+			// doesn't let the file be made (Controlled folder access: #116).
+			return refusal{fmt.Errorf("%s: %w", p, err)}
+		}
+		return fmt.Errorf("%s: %w", p, err)
+	}
 	defer windows.CloseHandle(h)
+	if err := noRedirect(h, p); err != nil {
+		return err
+	}
 	if err := writeAll(h, data); err != nil {
 		return err
 	}

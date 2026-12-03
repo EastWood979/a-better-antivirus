@@ -666,7 +666,7 @@ func plantBaits(cfg *config.Config, sec *config.Secrets) (string, error) {
 }
 
 // words is the planting step's line: what's in place, what changed, and
-// which baits wait for macOS to let ABA plant them.
+// which baits wait for macOS or Windows to let ABA plant them.
 func (r planting) words(name string) string {
 	out := fmt.Sprintf("%d in place", r.n)
 	if len(r.waiting) > 0 {
@@ -682,7 +682,7 @@ func (r planting) words(name string) string {
 		out += fmt.Sprintf(", %d moved to %s's folders", r.moved, name)
 	}
 	if len(r.waiting) > 0 {
-		out += "; " + waitingWords(r.waiting)
+		out += "; " + waitingWords(r.waiting, r.waitWhy)
 	}
 	if len(r.notes) > 0 {
 		out += "; " + strings.Join(r.notes, "; ")
@@ -690,12 +690,16 @@ func (r planting) words(name string) string {
 	return out
 }
 
-// waitingWords says which baits macOS didn't let ABA plant (see
-// baits.Wait), and what happens to them.
-func waitingWords(names []string) string {
+// waitingWords says which baits macOS or Windows didn't let ABA plant (see
+// baits.Wait), why (on Windows: baits.SetupWaitingWhy) and what happens to
+// them.
+func waitingWords(names []string, why string) string {
 	n := "1 bait waits"
 	if len(names) > 1 {
 		n = fmt.Sprintf("%d baits wait", len(names))
+	}
+	if why != "" {
+		return n + " (" + strings.Join(names, ", ") + "): " + why
 	}
 	return n + " for Full Disk Access (" + strings.Join(names, ", ") + "): macOS didn't let setup make their folders. ABA plants them by itself once it's allowed"
 }
@@ -704,7 +708,8 @@ func waitingWords(names []string) string {
 type planting struct {
 	created, removed, moved, n int
 	errs, notes                []string
-	waiting                    []string // names of the baits macOS refused: on the waiting list
+	waiting                    []string // names of the baits macOS or Windows refused: on the waiting list
+	waitWhy                    string   // why they wait, where the system says more than macOS's words
 }
 
 // syncBaitsIn makes the baits on record in st match cfg.Baits (see
@@ -810,8 +815,10 @@ func syncBaitsIn(st *config.State, cfg *config.Config, sec *config.Secrets) plan
 			bs, err := baits.Create(spec, cfg.User, g)
 			if err != nil && baits.Refused(err) && baits.Discard(bs, cfg.User) {
 				// macOS's privacy protection kept setup out of its folder
-				// (issue #102): not a reason to fail. It waits, and the
-				// service plants it once macOS lets it (baits.PlantWaiting).
+				// (issue #102), or Windows didn't let it make the file
+				// (Controlled folder access, or a Documents that isn't there:
+				// issue #116): not a reason to fail. It waits, and the
+				// service plants it once it may (baits.PlantWaiting).
 				baits.Wait(st, spec, cfg.User, err, time.Now())
 				waiting = append(waiting, spec.Name)
 				continue
@@ -835,7 +842,11 @@ func syncBaitsIn(st *config.State, cfg *config.Config, sec *config.Secrets) plan
 		st.RecordOwner(cfg.User)
 		st.Protected = cfg.User.SID // see Person
 	}
-	return planting{created: created, removed: removed, moved: moved, n: n, errs: errs, notes: notes, waiting: waiting}
+	r := planting{created: created, removed: removed, moved: moved, n: n, errs: errs, notes: notes, waiting: waiting}
+	if len(waiting) > 0 {
+		r.waitWhy = baits.SetupWaitingWhy(st, cfg.User)
+	}
+	return r
 }
 
 // errNotOurPools: the list next to aba.exe isn't this version's.
@@ -1079,7 +1090,11 @@ func UninstallSteps(purge bool) []Step {
 				st.Waiting = nil // never planted: nothing to take away
 				return nil
 			})
-			return removedWords(n, left, refused), err
+			out := removedWords(n, left, refused)
+			if len(left) > 0 && !refused {
+				out += baits.LeftBehindHint() // (Windows: Controlled folder access, #116)
+			}
+			return out, err
 		}},
 	}
 	steps = append(steps, restoreSteps()...)

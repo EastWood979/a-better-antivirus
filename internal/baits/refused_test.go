@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-// Only macOS's privacy protection (EPERM there) makes a bait wait; an
+// On macOS only its privacy protection (EPERM) makes a bait wait; an
 // ordinary lack of rights, or anything on Linux (SELinux says EPERM too:
-// #60) and Windows, is a real error.
+// #60), is a real error. (Windows: refused_windows_test.go.)
 func TestRefused(t *testing.T) {
 	eperm := &fs.PathError{Op: "mkdir", Path: "/x/Exodus", Err: syscall.EPERM}
 	if got, want := Refused(eperm), runtime.GOOS == "darwin"; got != want {

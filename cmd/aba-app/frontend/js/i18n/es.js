@@ -1154,6 +1154,7 @@ export default {
  "go:Watching baits": "Vigilancia de cebos",
  "go:Baits waiting": "Cebos en espera",
  "go:macOS hasn't let ABA make its folder yet. ABA plants it by itself once it has Full Disk Access": "macOS aún no ha dejado que ABA cree su carpeta. ABA lo coloca por sí solo en cuanto tenga Acceso total al disco",
+ "go:Windows hasn't let ABA make it yet. ABA plants it by itself once it may: the health check says why": "Windows aún no ha dejado que ABA lo cree. ABA lo coloca por sí solo en cuanto pueda. La Revisión dice por qué",
  "go:The ABA service isn't running.": "El servicio de ABA no está funcionando.",
  "go:The ABA service hasn't checked in for a while.": "El servicio de ABA lleva un rato sin dar señales.",
  "go:1 bait isn't in place.": "1 cebo no está en su sitio.",

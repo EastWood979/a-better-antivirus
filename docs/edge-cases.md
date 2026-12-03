@@ -36,7 +36,7 @@ The account items below (A01–A12) are the edge-case view of it.
 | 6 | W07 | OneDrive starts backing up Desktop/Documents **after** install: baits stay in the old local folders, where stealers no longer look | High | Re-read each person's known folders at sign-in and every health check; move the baits |
 | 7 | M02 | macOS: every update loses Full Disk Access (unsigned build = new identity); ABA is blind until the person flips the switch | High | Developer ID signing; until then the existing critical alert plus a one-click fix |
 | 8 | P01 | Alert while the person is switched away (fast user switching) or signed out: never shown to them later | Medium | Watch sign-in, unlock and reconnect; show unseen open alerts |
-| 9 | D04 | Controlled Folder Access stops unsigned ABA from making baits in Desktop/Documents | Medium | Detect CFA, tell the person how to allow ABA, health item |
+| 9 | D04 | Controlled Folder Access stops unsigned ABA from making baits in Documents | Medium | Done (#116): the baits wait, Setup finishes, doctor and health say how to allow ABA |
 | 10 | D06 | Company/school Group Policy turns file auditing off again every ~90 min: a repeated "auditing switched off" alert and up to 5 min blind each time | Medium | Spot policy-managed auditing, report it once, don't re-alert |
 | 11 | N01 | Phone alert sent while offline, behind a captive portal or a proxy: tried 3 times in ~15 s, then lost | Medium | Queue unsent alerts on disk and retry when the network is back; use the system proxy |
 | 12 | D02 | AV quarantines a **bait**: ABA puts it back every 5 min and alerts each time | Medium | See who removed it; if it's the AV, retire that bait once, with one note |
@@ -321,17 +321,29 @@ The account items below (A01–A12) are the edge-case view of it.
 - **Test**: none.
 
 ### D04: Controlled Folder Access (Defender ransomware protection)
-- **Today**: CFA blocks programs it doesn't trust from writing in Desktop,
-  Documents, Pictures… ABA is unsigned and young, so it's likely blocked from
-  creating and repairing those baits (Defender shows "Unauthorized changes
-  blocked" toasts). **Untested** whether CFA exempts SYSTEM services (I
-  believe it doesn't).
+- **Today** (fixed for #116): CFA blocks programs it doesn't know (ABA's
+  are unsigned) from making files in Documents, and answers "The system
+  cannot find the file specified" (ERROR_FILE_NOT_FOUND), not "access
+  denied". It blocks SYSTEM services too (famsvc). In the Win11 26100 VM
+  the default protected folders did *not* include the Desktop: only the
+  four Documents baits failed, as in #116. That used to fail Setup as a
+  whole. Now a bait Windows refuses waits (`baits.Refused`, State.Waiting,
+  as on macOS for #102): Setup finishes and says how to allow ABA; `aba
+  doctor` warns with the fix; the service plants the baits at its next
+  health check once `famsvc.exe` is allowed, and doesn't try while CFA
+  still blocks it (`baits.FolderAccessBlocks` reads the CFA settings from
+  the registry), so Windows Security shows no "blocked" toast every 5
+  minutes. Uninstalling can't delete the baits in Documents either: it says
+  so and points to File Explorer. The exclusion is never added silently:
+  that's the AV's call (and the owner's no-overlap rule).
 - **Severity**: Medium (the people who turn CFA on are ABA's audience).
-- **Fix**: detect CFA on (`MSFT_MpPreference.EnableControlledFolderAccess`),
-  and if a bait write fails with access denied in a protected folder, say how
-  to allow ABA. Don't add the exclusion silently: that's the AV's call (and
-  the owner's no-overlap rule).
-- **Test**: none. VM check.
+- **Still open**: repairing a bait in Documents (the service) while CFA is
+  on and ABA isn't allowed fails the same way; it shows as an unhealthy
+  bait.
+- **Test**: unit (refused_windows_test.go, install/waiting_windows_test.go:
+  a deny rule and a missing Documents stand in for CFA); VM (#116 PR:
+  v0.11.2 fails exactly like the report, the fix installs, waits, plants
+  once allowed).
 
 ### D05: Tamper-protection-style tools and "optimizers" turning auditing off
 - **Today**: handled. Health re-enables File System auditing every 5 minutes

@@ -14,8 +14,10 @@ import (
 // permitted"). That's its privacy protection, not something wrong with the
 // install: the bait is left out for now, put on the waiting list
 // (State.Waiting), and the service plants it by itself once macOS lets it,
-// which is once it has Full Disk Access. A waiting bait isn't a bait: no
-// file of it exists, and nothing counts it as planted or watched.
+// which is once it has Full Disk Access. Windows does the same to the baits
+// in Documents when Controlled folder access is on, or when Documents isn't
+// there (issue #116: see refused_windows.go). A waiting bait isn't a bait:
+// no file of it exists, and nothing counts it as planted or watched.
 
 // Wait puts bait spec on the waiting list after Create was refused with err
 // (see Refused). What Create made of it is taken away first (Discard): only

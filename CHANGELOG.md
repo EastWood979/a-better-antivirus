@@ -23,6 +23,24 @@
   of counting it as a process the program started. The kill popup on a Mac now says which password window that
   follows is the real one. Details: [docs/mac-password-prompt.md](docs/mac-password-prompt.md).
 
+**Windows Setup finishes when it can't put baits in Documents (#116)**
+
+- With Controlled folder access on (Windows Security > Ransomware protection), Windows doesn't let programs it
+  doesn't know make files in Documents, and tells them "The system cannot find the file specified". ABA's programs
+  aren't signed yet, so Setup couldn't plant the four baits that go in Documents, and it stopped there: no
+  background service, nothing on your PATH, no app. Now Setup plants every other bait and finishes. The four wait,
+  and Setup, `aba doctor` and the app's health check say how to let ABA in (allow its service, famsvc.exe, in
+  "Allow an app through Controlled folder access"). ABA plants them by itself within 5 minutes of that. It doesn't
+  keep trying while Windows still blocks it, so Windows Security doesn't show you a "blocked" message every few
+  minutes. ABA doesn't add itself to the allowed apps: that's your antivirus's call.
+- A Documents folder that isn't there (moved to OneDrive that isn't set up on this PC, or to a drive that's gone)
+  stopped Setup too: Windows didn't say where it was at all. Now Setup leaves the Documents baits out, as it does
+  for any folder that isn't there; ones you had chosen already wait until it's back. ABA never makes your
+  Documents, Desktop or Downloads folder itself. Anything else that goes wrong planting a bait (a full disk, a file
+  of yours already there) still stops Setup, as before.
+- Uninstalling can't delete the baits in Documents while Controlled folder access blocks ABA either: it now says
+  so, and that you can delete them in File Explorer.
+
 **Java started by a fake app that has already closed, or made administrator without the prompt, is caught too (Windows)**
 
 - Since v0.11.1, Java or Python started by an unsigned program in your folders is frozen the moment it opens a bait.

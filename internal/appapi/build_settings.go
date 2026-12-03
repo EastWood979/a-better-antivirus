@@ -3,6 +3,7 @@ package appapi
 import (
 	"github.com/vulnix0x4/a-better-antivirus/internal/whatsnew"
 	"net/url"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -125,7 +126,7 @@ func (s *Source) Catalog() *Catalog {
 			it.Planted, it.Available, it.Reason, it.Health = true, true, "", health(bs.Status)
 		}
 		if w := st.Waiting[sp.ID]; w != nil && !it.Planted {
-			// Chosen, but macOS didn't let ABA make it yet (baits.Wait):
+			// Chosen, but macOS or Windows didn't let ABA make it yet (baits.Wait):
 			// nothing to add, and nothing planted.
 			it.Available, it.Reason = false, waitingReason
 		}
@@ -204,6 +205,10 @@ func (s *Source) baitPaths() func(string) string {
 // builtinTrusted: what's never alerted on, rule or not.
 const builtinTrusted = "Windows Defender and Windows Search are always left alone."
 
-// waitingReason is what the catalog says of a bait macOS didn't let ABA
-// plant yet (see baits.Wait).
-const waitingReason = "macOS hasn't let ABA make its folder yet. ABA plants it by itself once it has Full Disk Access"
+// waitingReason is what the catalog says of a bait macOS or Windows didn't
+// let ABA plant yet (see baits.Wait). (Windows: Controlled folder access, or
+// a Documents folder that isn't there: the health check says which.)
+var waitingReason = map[bool]string{
+	true:  "macOS hasn't let ABA make its folder yet. ABA plants it by itself once it has Full Disk Access",
+	false: "Windows hasn't let ABA make it yet. ABA plants it by itself once it may: the health check says why",
+}[runtime.GOOS == "darwin"]

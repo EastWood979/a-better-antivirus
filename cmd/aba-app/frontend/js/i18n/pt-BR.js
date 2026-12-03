@@ -1164,6 +1164,7 @@ export default {
  "go:Watching baits": "Vigilância das iscas",
  "go:Baits waiting": "Iscas aguardando",
  "go:macOS hasn't let ABA make its folder yet. ABA plants it by itself once it has Full Disk Access": "O macOS ainda não deixou o ABA criar a pasta dela. O ABA a coloca sozinho assim que tiver Acesso Total ao Disco",
+ "go:Windows hasn't let ABA make it yet. ABA plants it by itself once it may: the health check says why": "O Windows ainda não deixou o ABA criá-la. O ABA a coloca sozinho assim que puder. A Verificação diz por quê",
  "go:The ABA service isn't running.": "O serviço do ABA não está rodando.",
  "go:The ABA service hasn't checked in for a while.": "O serviço do ABA não dá sinal há algum tempo.",
  "go:1 bait isn't in place.": "1 isca não está no lugar.",

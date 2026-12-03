@@ -93,7 +93,7 @@ func checkAppControl(running bool, add func(l Level, name, detail, fix string)) 
 // waitingWhy says why the baits in the "Baits waiting" check aren't planted
 // yet, and what lets ABA plant them: Full Disk Access, unless the service
 // has it already (then it's up to macOS: the service keeps trying).
-func waitingWhy() (why, fix string) {
+func waitingWhy(*config.Config, *config.State) (why, fix string) {
 	if svcctl.Watching() {
 		return "macOS still doesn't let ABA make their folders, even with Full Disk Access. ABA tries again every 5 minutes", ""
 	}
