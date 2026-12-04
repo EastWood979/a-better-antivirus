@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.12.0
 
 **A stealer that blinds Defender or your browser first is caught, and what it changed is put back (Windows)**
 
