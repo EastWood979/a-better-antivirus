@@ -100,10 +100,22 @@ jobs:
       # Build provenance (SLSA) for every file in the signed checksum list:
       # anyone can check that a published file was built by this workflow from
       # this commit (gh attestation verify <file> --repo vulnix0x4/a-better-antivirus).
+      # On Windows the action splits the list at CRLF only, so it reads a copy
+      # with Windows line ends (with the LF file it took the whole list for one
+      # name, and GitHub refused it: v0.12.0's first run).
+      - name: Checksum list with Windows line ends, for the attestation
+        shell: pwsh
+        run: |
+          $l = Get-Content dist/SHA256SUMS.txt | Where-Object { $_ -ne '' }
+          [IO.File]::WriteAllText("$PWD/dist-attest.txt", (($l -join "`r`n") + "`r`n"))
+      # The files are already published (and SHA256SUMS.txt signed, which is
+      # what updates check): a provenance failure must not leave the release
+      # half made, with no macOS or Linux files.
       - name: Attest build provenance
+        continue-on-error: true
         uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
         with:
-          subject-checksums: dist/SHA256SUMS.txt
+          subject-checksums: dist-attest.txt
 
   # The Linux desktop app (cmd/aba-app, docs/app-unix.md): cgo and
   # WebKitGTK, so built on a Linux machine of each architecture, Ubuntu
@@ -175,6 +187,7 @@ jobs:
       - name: Check the packages and install.sh against the release
         run: bash scripts/packages-linux.sh dist-linux
       - name: Attest build provenance
+        continue-on-error: true # (files already uploaded: see the Windows job)
         uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
         with:
           subject-checksums: dist-linux/SHA256SUMS-linux.txt
@@ -213,6 +226,7 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
       - name: Attest build provenance
+        continue-on-error: true # (files already uploaded: see the Windows job)
         uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
         with:
           subject-checksums: dist-macos/SHA256SUMS-macos.txt
